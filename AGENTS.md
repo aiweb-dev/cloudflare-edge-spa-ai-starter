@@ -48,7 +48,7 @@ Without `run_worker_first`, ALL non-file requests (including `/api/*`) return th
 - `CodeSandbox` DO (`code-sandbox.ts`) — owns a Durable Object-managed container (`scheduling_policy: "durable_object"`, public beta) started from the Cloudflare-managed `cloudflare/debian-trixie` image via `this.ctx.container` (Sandbox SDK 1.0 model; the `@cloudflare/sandbox` package is not needed since `Files` isn't used)
 - `AgentTaskWorkflow` (`apps/api/src/workflows/agent-task.ts`) — generate → sandbox → save. Step results must be plain serializable objects (copy RPC results)
 - All classes are exported from `apps/api/src/index.ts`. DO RPC calls return promises — always `await` them
-- Containers need Docker for local dev: `pnpm run dev` passes `--enable-containers=false`; use `pnpm run dev:containers` with Docker running
+- Containers need Docker for local dev: `wrangler.jsonc` sets `dev.enable_containers: false` (also what keeps tests Docker-free); `pnpm run dev:containers` passes `--enable-containers` and needs Docker running
 
 ### API conventions
 
@@ -131,7 +131,8 @@ pnpm run deploy:staging # Build + deploy staging
 - **workers-types v5**: the API uses `@cloudflare/workers-types@5` (needed for the DO container API and to satisfy wrangler's peer range)
 - **Workflow tests**: mock steps with `introspectWorkflow(env.AGENT_TASK)` + `mockStepResult` (see `src/__tests__/agent.test.ts`) — never call real AI or containers in tests
 - **Vitest workspace**: Don't add a `vitest.workspace.ts` — the Cloudflare plugin's `cloudflare:test` module isn't found when orchestrated via workspace mode. Use `pnpm -r run test` instead
-- **Vitest 4**: stay on vitest 4.1 until a `@cloudflare/vitest-plugin` release supporting vitest 5 clears pnpm's `minimumReleaseAge` without depending on prerelease packages
+- **Vitest 5**: on vitest 5.1 with `@cloudflare/vitest-plugin` 1.10 (peer `^4.1 || ^5`). The plugin builds container images before tests unless `dev.enable_containers` is false in `wrangler.jsonc` (it is), so tests don't need Docker
+- **TanStack AI pins**: stay on `@tanstack/ai` 0.65 and `@tanstack/ai-react` 0.30. `@cloudflare/tanstack-ai` 0.2.1 peers `@tanstack/ai` `<1.0.0`, and on 0.71 its Workers AI adapter fails typecheck (`TS2375`, `AnyTextAdapter` vs `exactOptionalPropertyTypes`) at `routes/ai.ts` and `workflows/agent-task.ts`. Bump once a newer adapter release fixes that; `replyText()` in `agent-task.ts` already handles the 0.71 `ChatResult` return from `chat({ stream: false })`. `pnpm peers check` warns about the 0.65 pin; that is expected
 - **Rate limits**: Better Auth's built-in limiter is disabled (its in-memory store is per isolate on Workers). New credential- or email-sending auth endpoints must be added to the `AUTH_RATE_LIMITER` path list in `index.ts`
 - **Security overrides**: `pnpm-workspace.yaml` `overrides` patch vulnerable transitive deps (katex, shell-quote, sharp). Remove each once its parent ships a fixed range; CI runs `pnpm audit --prod --audit-level high`
 - **Node**: `.node-version` (24) is used by CI; `engines` requires >=22

@@ -2,7 +2,7 @@ import { introspectWorkflow, SELF } from "cloudflare:test";
 import { env } from "cloudflare:workers";
 import { describe, expect, it } from "vitest";
 import type { Env } from "../env.js";
-import { extractCode } from "../workflows/agent-task.js";
+import { extractCode, replyText } from "../workflows/agent-task.js";
 import { signUpAndGetCookie } from "./setup/session.js";
 
 const bindings = env as unknown as Env["Bindings"];
@@ -15,6 +15,13 @@ describe("extractCode", () => {
 
   it("falls back to the raw text when there is no fence", () => {
     expect(extractCode("  console.log(3)  ")).toBe("console.log(3)");
+  });
+});
+
+describe("replyText", () => {
+  it("accepts a plain string (@tanstack/ai <= 0.70) or a ChatResult (>= 0.71)", () => {
+    expect(replyText("hello")).toBe("hello");
+    expect(replyText({ text: "hello" })).toBe("hello");
   });
 });
 

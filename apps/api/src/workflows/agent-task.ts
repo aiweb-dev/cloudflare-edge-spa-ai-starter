@@ -22,6 +22,12 @@ const SYSTEM_PROMPT =
   "the answer with console.log. No network access and no npm packages are available. " +
   "Reply with only one ```js code block.";
 
+// `chat({ stream: false })` resolves to a plain string up to @tanstack/ai 0.70 and to a
+// `ChatResult` ({ text, chunks }) from 0.71. Accept both so that bump is a no-op here.
+export function replyText(result: string | { text: string }): string {
+  return typeof result === "string" ? result : result.text;
+}
+
 export function extractCode(text: string): string {
   const match = text.match(/```(?:js|javascript|node|ts|typescript)?\s*\n([\s\S]*?)```/);
   return (match?.[1] ?? text).trim();
@@ -43,13 +49,13 @@ export class AgentTaskWorkflow extends WorkflowEntrypoint<Env["Bindings"], Agent
           metadata: { userId, environment: this.env.ENVIRONMENT, source: "agent-task" },
           skipCache: true,
         });
-        const text = await chat({
+        const reply: string | { text: string } = await chat({
           adapter,
           stream: false,
           systemPrompts: [SYSTEM_PROMPT],
           messages: [{ role: "user", content: prompt }],
         });
-        return extractCode(text);
+        return extractCode(replyText(reply));
       },
     );
 

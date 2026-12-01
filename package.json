@@ -8,7 +8,7 @@
   },
   "scripts": {
     "dev": "concurrently -n web,api -c blue,green \"pnpm --filter @cf-ai-spa/web exec vite\" \"pnpm exec wrangler dev --enable-containers=false\"",
-    "dev:containers": "concurrently -n web,api -c blue,green \"pnpm --filter @cf-ai-spa/web exec vite\" \"pnpm exec wrangler dev\"",
+    "dev:containers": "concurrently -n web,api -c blue,green \"pnpm --filter @cf-ai-spa/web exec vite\" \"pnpm exec wrangler dev --enable-containers\"",
     "build": "pnpm --filter @cf-ai-spa/web run build",
     "cf-typegen": "wrangler types --include-runtime=false --strict-vars=false apps/api/worker-configuration.d.ts",
     "postinstall": "pnpm run cf-typegen",
@@ -22,11 +22,11 @@
     "preview": "pnpm run build && wrangler dev --enable-containers=false"
   },
   "devDependencies": {
-    "@biomejs/biome": "^2.5.15",
-    "concurrently": "^10.0.5",
-    "lefthook": "^2.2.0",
+    "@biomejs/biome": "^2.6.9",
+    "concurrently": "^10.0.7",
+    "lefthook": "^2.2.4",
     "typescript": "^7.0.2",
-    "vitest": "^4.1.11",
-    "wrangler": "^4.148.0"
+    "vitest": "^5.1.2",
+    "wrangler": "^4.169.1"
   }
 }

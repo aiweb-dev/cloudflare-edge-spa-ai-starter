@@ -5,6 +5,10 @@
   "name": "cf-ai-spa",
   "compatibility_date": "2026-09-27",
   "compatibility_flags": ["nodejs_compat"],
+  // Containers are off by default locally (and in tests: @cloudflare/vitest-plugin >=1.10
+  // would otherwise build the sandbox image and need Docker). `pnpm run dev:containers`
+  // opts back in with --enable-containers.
+  "dev": { "enable_containers": false },
   "main": "apps/api/src/index.ts",
   "assets": {
     "directory": "apps/web/dist",
