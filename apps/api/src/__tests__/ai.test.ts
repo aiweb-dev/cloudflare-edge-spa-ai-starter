@@ -1,6 +1,6 @@
+import { fitToBudget } from "@cf-ai-spa/ai-chat";
 import type { ChatMessage } from "@cf-ai-spa/shared";
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import { fitToBudget } from "../lib/chat-context.js";
 import { CHAT_SYSTEM_PROMPT } from "../routes/ai.js";
 import { signUpAndGetCookie } from "./setup/session.js";
 

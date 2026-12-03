@@ -1,0 +1,7 @@
+{
+  "extends": "@cf-ai-spa/tsconfig/worker",
+  "compilerOptions": {
+    "noEmit": true
+  },
+  "include": ["src"]
+}

@@ -1,8 +1,7 @@
+import { byUserId, rateLimit, validate } from "@cf-ai-spa/hono-kit";
 import { AgentTaskRequestSchema } from "@cf-ai-spa/shared";
 import { Hono } from "hono";
 import type { Env } from "../env.js";
-import { validate } from "../lib/validate.js";
-import { byUserId, rateLimit } from "../middleware/rate-limit.js";
 
 // Instance ids are prefixed with the owner's user id, so ownership can be
 // checked from the id alone without a separate lookup table.
@@ -12,7 +11,7 @@ export const taskRoutes = new Hono<Env>()
   // Only creating a task spends inference; polling its status is not rate limited.
   .post(
     "/",
-    rateLimit("AI_RATE_LIMITER", byUserId),
+    rateLimit<Env>({ limiter: (c) => c.env.AI_RATE_LIMITER, key: byUserId }),
     validate("json", AgentTaskRequestSchema),
     async (c) => {
       const userId = c.var.user.id;

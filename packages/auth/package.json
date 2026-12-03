@@ -1,0 +1,24 @@
+{
+  "name": "@cf-ai-spa/auth",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "better-auth": "1.7.29",
+    "hono": "^4.13.23"
+  },
+  "devDependencies": {
+    "@cf-ai-spa/tsconfig": "workspace:*",
+    "@cloudflare/vitest-plugin": "~1.10.1",
+    "@cloudflare/workers-types": "^5.20261129.1",
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.2"
+  }
+}

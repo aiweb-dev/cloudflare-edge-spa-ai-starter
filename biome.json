@@ -13,6 +13,34 @@
       "preset": "recommended"
     }
   },
+  "overrides": [
+    {
+      "includes": ["packages/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
+                    "group": [
+                      "@cf-ai-spa/api",
+                      "@cf-ai-spa/api/**",
+                      "@cf-ai-spa/web",
+                      "@cf-ai-spa/web/**",
+                      "**/apps/**"
+                    ],
+                    "message": "Packages must not import from apps. Pass what they need in as options."
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    }
+  ],
   "formatter": {
     "enabled": true,
     "indentStyle": "space",

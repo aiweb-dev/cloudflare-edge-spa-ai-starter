@@ -1,9 +1,9 @@
+import { validate } from "@cf-ai-spa/hono-kit";
 import { ConversationIdSchema } from "@cf-ai-spa/shared";
 import { Hono } from "hono";
 import { z } from "zod";
 import { conversationName } from "../durable-objects/conversation.js";
 import type { Env } from "../env.js";
-import { validate } from "../lib/validate.js";
 
 const ParamsSchema = z.object({ id: ConversationIdSchema });
 

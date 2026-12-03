@@ -8,6 +8,9 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@cf-ai-spa/ai-chat": "workspace:*",
+    "@cf-ai-spa/auth": "workspace:*",
+    "@cf-ai-spa/hono-kit": "workspace:*",
     "@cf-ai-spa/shared": "workspace:*",
     "@cloudflare/tanstack-ai": "^0.2.1",
     "@hono/zod-validator": "^0.9.1",

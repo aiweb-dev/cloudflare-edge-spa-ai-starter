@@ -117,8 +117,7 @@ cf-ai-spa/
 │   │   └── src/
 │   │       ├── index.ts        # App entry, route mounting, DO/Workflow exports
 │   │       ├── env.ts          # Typed Cloudflare bindings
-│   │       ├── lib/            # Better Auth factory and helpers
-│   │       ├── middleware/     # Session auth, rate limiting
+│   │       ├── lib/            # Auth/email wiring (bindings, policy, social credentials)
 │   │       ├── routes/         # API route handlers
 │   │       ├── durable-objects/# Conversation (chat history)
 │   │       └── workflows/      # AgentTaskWorkflow
@@ -129,6 +128,9 @@ cf-ai-spa/
 │           ├── routes/         # File-based routes (chat, sign-in, reset-password)
 │           └── styles.css      # Tailwind v4 + shadcn tokens
 ├── packages/
+│   ├── hono-kit/               # Validation, rate limiting, API security and JSON errors
+│   ├── auth/                   # Better Auth factory and session middleware
+│   ├── ai-chat/                # Streaming chat route, context trimming, history store
 │   ├── shared/                 # Zod schemas & types (incl. model allowlist)
 │   ├── ui/                     # shadcn/ui components
 │   └── tsconfig/               # Shared TS configs
@@ -146,7 +148,7 @@ cf-ai-spa/
 | `pnpm run dev:containers` | Same, with the sandbox container (needs Docker) |
 | `pnpm run build` | Build the web app |
 | `pnpm run typecheck` | Typecheck all packages |
-| `pnpm run lint` | Lint all files with Biome |
+| `pnpm run lint` | Lint all files with Biome, and check that packages never import from apps |
 | `pnpm run lint:fix` | Auto-fix lint issues |
 | `pnpm run format` | Format all files |
 | `pnpm run test` | Run all tests |

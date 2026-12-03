@@ -1,13 +1,12 @@
+import { byUserId, rateLimit, validate } from "@cf-ai-spa/hono-kit";
 import { SandboxExecRequestSchema } from "@cf-ai-spa/shared";
 import { Hono } from "hono";
 import type { Env } from "../env.js";
-import { validate } from "../lib/validate.js";
-import { byUserId, rateLimit } from "../middleware/rate-limit.js";
 
 // Runs JavaScript in the caller's own isolated container (no Internet access).
 export const sandboxRoutes = new Hono<Env>().post(
   "/exec",
-  rateLimit("AI_RATE_LIMITER", byUserId),
+  rateLimit<Env>({ limiter: (c) => c.env.AI_RATE_LIMITER, key: byUserId }),
   validate("json", SandboxExecRequestSchema),
   async (c) => {
     try {

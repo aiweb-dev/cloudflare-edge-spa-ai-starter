@@ -1,6 +1,6 @@
+import type { Auth } from "@cf-ai-spa/auth";
 import type { CodeSandbox } from "./durable-objects/code-sandbox.js";
 import type { Conversation } from "./durable-objects/conversation.js";
-import type { Auth } from "./lib/auth.js";
 import type { AgentTaskParams } from "./workflows/agent-task.js";
 
 export interface Env {

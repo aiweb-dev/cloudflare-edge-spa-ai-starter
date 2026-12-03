@@ -1,0 +1,61 @@
+import { validate } from "@cf-ai-spa/hono-kit";
+import { type AnyTextAdapter, chat, toHttpResponse } from "@tanstack/ai";
+import { type Context, type Env, Hono } from "hono";
+import type { ZodType } from "zod";
+import { fitToBudget, persistAssistantReply } from "./context.js";
+import type { ChatRequest, ChatTurn, HistoryStore } from "./types.js";
+
+export interface ChatRoutesOptions<E extends Env, Schema extends ZodType<ChatRequest>> {
+  // Validates the request body. The app owns it: size caps, the model allowlist, which wire
+  // roles are accepted (client "system" messages should be rejected).
+  requestSchema: Schema;
+  // Owned by the server; clients can never send one.
+  systemPrompt: string;
+  // The TanStack AI text adapter for this request, e.g. Workers AI through an AI Gateway with
+  // the user id as metadata. Any TanStack AI adapter works.
+  adapter: (c: Context<E>, model: string | undefined) => AnyTextAdapter;
+  // Most characters of history sent to the model (a sliding window; the newest turn is kept).
+  maxContextChars: number;
+  // With it, a request carrying `forwardedProps.conversationId` is persisted: the stored
+  // history is authoritative and only the client's new turn is used.
+  history?: (c: Context<E>, conversationId: string) => HistoryStore;
+}
+
+// `POST /chat`: streams a reply (TanStack AI over HTTP). Mount it with `.route("/api/ai", ...)`
+// after the app's authentication middleware, so `AppType` carries its types to the SPA.
+// Pass the app's `Env` as `E` so the accessors above can read the app's bindings and variables.
+export function createChatRoutes<E extends Env, Schema extends ZodType<ChatRequest>>(
+  options: ChatRoutesOptions<E, Schema>,
+) {
+  const { requestSchema, systemPrompt, adapter, maxContextChars, history } = options;
+
+  return new Hono<E>().post("/chat", validate("json", requestSchema), async (handlerContext) => {
+    // Hono normalizes the env type inside handlers, which TypeScript cannot relate back to a
+    // generic `E`; the accessors are typed with the app's `E`, so state that once here.
+    const c = handlerContext as unknown as Context<E>;
+    const { messages, model, forwardedProps } = handlerContext.req.valid("json") as ChatRequest;
+    const conversationId = forwardedProps?.conversationId;
+    const chosen = adapter(c, model);
+    const run = (turns: ChatTurn[]) =>
+      chat({
+        adapter: chosen,
+        stream: true,
+        systemPrompts: [systemPrompt],
+        messages: fitToBudget(turns, maxContextChars),
+      });
+
+    if (!conversationId || !history) {
+      return toHttpResponse(run(messages));
+    }
+
+    // With a persisted conversation the stored history is authoritative: only the client's
+    // new turn is used, so a client can't rewrite earlier turns. It is saved before
+    // streaming, and the assistant reply once it has streamed.
+    const store = history(c, conversationId);
+    const userTurn = messages.slice(-1);
+    const stored = await store.list();
+    await store.append(userTurn);
+    const turns = [...stored.map(({ role, content }) => ({ role, content })), ...userTurn];
+    return toHttpResponse(persistAssistantReply(run(turns), store));
+  });
+}

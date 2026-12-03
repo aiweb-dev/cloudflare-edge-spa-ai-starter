@@ -1,6 +1,5 @@
 import { waitUntil } from "cloudflare:workers";
-import { betterAuth } from "better-auth";
-import { APIError } from "better-auth/api";
+import { createAuth as createBetterAuth, parseList } from "@cf-ai-spa/auth";
 import type { Env } from "../env.js";
 import { isEmailConfigured, linkEmail, sendAuthEmail } from "./email.js";
 
@@ -45,46 +44,31 @@ export function enabledSocialProviders(env: Bindings): SocialProviderId[] {
 // Empty/unset = open sign-up. Applies to email/password AND social sign-ups,
 // because both create users through the same database hook.
 export function isEmailAllowed(env: Bindings, email: string): boolean {
-  const domains = (env.AUTH_ALLOWED_EMAIL_DOMAINS ?? "")
-    .split(",")
-    .map((d) => d.trim().toLowerCase())
-    .filter(Boolean);
+  const domains = parseList(env.AUTH_ALLOWED_EMAIL_DOMAINS).map((d) => d.toLowerCase());
   if (domains.length === 0) return true;
   const domain = email.split("@").pop()?.toLowerCase() ?? "";
   return domains.includes(domain);
 }
 
-// PR previews each get their own hostname, so a fixed BETTER_AUTH_URL would fail
-// Better Auth's origin (CSRF) check there. BETTER_AUTH_ALLOWED_HOSTS (comma-separated,
-// wildcards allowed) switches to a per-request base URL restricted to those hosts;
-// they are also trusted as origins. Unknown hosts fall back to BETTER_AUTH_URL.
-function baseURL(env: Bindings) {
-  const allowedHosts = (env.BETTER_AUTH_ALLOWED_HOSTS ?? "")
-    .split(",")
-    .map((h) => h.trim())
-    .filter(Boolean);
-  if (allowedHosts.length === 0) return env.BETTER_AUTH_URL;
-  return { allowedHosts, protocol: "auto" as const, fallback: env.BETTER_AUTH_URL };
-}
-
-// Bindings are per-request on Workers, so the auth instance is created per
-// request (cached on the Hono context by the middleware) rather than at module scope.
+// Wires the reusable Better Auth factory (@cf-ai-spa/auth) to this app's bindings, sign-up
+// policy, email sender and social credentials. Bindings are per-request on Workers, so the
+// instance is created per request (cached on the Hono context by the middleware in index.ts).
+// PR previews each get their own hostname: BETTER_AUTH_ALLOWED_HOSTS switches the factory to a
+// per-request base URL restricted to those hosts.
 export function createAuth(env: Bindings) {
   // @feature:email:begin
   const emailEnabled = isEmailConfigured(env);
   // @feature:email:end
 
-  return betterAuth({
+  return createBetterAuth({
     database: env.DB,
     secret: env.BETTER_AUTH_SECRET,
-    baseURL: baseURL(env),
-    basePath: "/api/auth",
-    emailAndPassword: {
-      enabled: true,
-      // @feature:email:begin
-      // Verification is only enforceable when we can actually send email.
-      requireEmailVerification: emailEnabled,
-      ...(emailEnabled && {
+    baseURL: env.BETTER_AUTH_URL,
+    allowedHosts: parseList(env.BETTER_AUTH_ALLOWED_HOSTS),
+    signUpAllowed: (email) => isEmailAllowed(env, email),
+    // @feature:email:begin
+    ...(emailEnabled && {
+      email: {
         // Not awaited (waitUntil) so response timing doesn't reveal whether the account exists.
         sendResetPassword: async ({ user, url }) => {
           waitUntil(
@@ -95,14 +79,6 @@ export function createAuth(env: Bindings) {
             }),
           );
         },
-      }),
-      // @feature:email:end
-    },
-    // @feature:email:begin
-    ...(emailEnabled && {
-      emailVerification: {
-        sendOnSignUp: true,
-        autoSignInAfterVerification: true,
         sendVerificationEmail: async ({ user, url }) => {
           waitUntil(
             sendAuthEmail(env, {
@@ -116,29 +92,5 @@ export function createAuth(env: Bindings) {
     }),
     // @feature:email:end
     socialProviders: socialProviders(env),
-    // Better Auth's limiter defaults to in-memory storage, which on Workers is per
-    // isolate and so ineffective. Credential and email endpoints are limited by the
-    // AUTH_RATE_LIMITER binding instead (see index.ts).
-    rateLimit: { enabled: false },
-    advanced: {
-      // Behind Cloudflare this is the real client IP; X-Forwarded-For is client-controlled.
-      ipAddress: { ipAddressHeaders: ["cf-connecting-ip"] },
-    },
-    databaseHooks: {
-      user: {
-        create: {
-          before: async (user) => {
-            if (!isEmailAllowed(env, user.email)) {
-              throw new APIError("FORBIDDEN", {
-                message: "Sign-up is restricted for this email domain",
-              });
-            }
-            return { data: user };
-          },
-        },
-      },
-    },
   });
 }
-
-export type Auth = ReturnType<typeof createAuth>;
