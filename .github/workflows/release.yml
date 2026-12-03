@@ -1,0 +1,60 @@
+name: Release
+
+# Publishes the create package when a version tag is pushed. The tag must equal the package version
+# (`v1.2.3` for version 1.2.3), because a released package fetches the template at that same tag.
+#
+# No npm token is stored anywhere: npm trusted publishing exchanges this workflow's OIDC identity
+# for a short-lived credential, which also produces the provenance statement. One-time setup on
+# npmjs.com: package settings -> Trusted Publisher -> this repository and workflow file.
+on:
+  push:
+    tags: ["v[0-9]+.[0-9]+.[0-9]+"]
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: "Publish for real. Leave off to run every step except the publish."
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+  id-token: write # trusted publishing and provenance; the only extra permission
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .node-version
+          cache: pnpm
+          registry-url: https://registry.npmjs.org
+
+      - run: pnpm install --frozen-lockfile
+
+      - name: Check that the tag is a release
+        run: node scripts/ci/release-check.ts "${{ github.ref_name }}"
+        # A manual run has a branch for a ref, so it checks the tag it would create instead.
+        if: github.ref_type == 'tag'
+
+      - name: Tests
+        run: pnpm --filter create-cf-edge-spa run test
+
+      - name: Build
+        run: pnpm --filter create-cf-edge-spa run build
+
+      - name: Show what would be published
+        working-directory: packages/create-cf-edge-spa
+        run: npm pack --dry-run
+
+      - name: Publish with provenance
+        if: github.ref_type == 'tag' || inputs.publish
+        working-directory: packages/create-cf-edge-spa
+        run: npm publish --provenance --access public

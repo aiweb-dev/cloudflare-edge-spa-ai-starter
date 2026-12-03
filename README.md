@@ -2,6 +2,22 @@
 
 A production-ready monorepo starter template for building AI-powered single-page applications on Cloudflare.
 
+<!-- @feature:template:begin -->
+## Quick start
+
+```bash
+npm create cf-edge-spa@latest my-app
+cd my-app
+pnpm dev
+```
+
+This downloads the template, names the project after the directory, removes the parts you don't want, installs dependencies and sets up local development. It needs Node.js 24 or later and pnpm, and it never touches your Cloudflare account: creating resources and deploying are separate steps, in [docs/go-live.md](docs/go-live.md).
+
+Useful flags: `--features sandbox,email` (the features to keep, default `all`; see the list in [docs/customizing.md](docs/customizing.md)), `--name`, `--dry-run` (print everything and change nothing) and `--no-prompt` (never ask a question, for scripts and coding agents).
+
+Cloned this repository, or used GitHub's "Use this template"? Run `pnpm customize` yourself, as described in [docs/customizing.md](docs/customizing.md), then continue with [Getting Started](#getting-started).
+<!-- @feature:template:end -->
+
 ## Stack
 
 | Layer | Technology |
@@ -11,8 +27,12 @@ A production-ready monorepo starter template for building AI-powered single-page
 | AI | Workers AI (Kimi K2.7 Code), TanStack AI, AI Gateway |
 | Design | shadcn/ui, Tailwind CSS v4 |
 | Storage | D1 (SQL), KV (key-value), R2 (objects) |
-| Stateful | Durable Objects (SQLite), Workflows, Containers (Sandbox SDK 1.0 model) |
-| Auth | Better Auth (email/password + GitHub/Google), sessions in D1, Email Service |
+| Stateful | Durable Objects (SQLite) |
+| Containers | Code sandbox (Sandbox SDK 1.0 model) |
+| Workflows | Durable agent tasks |
+| Auth | Better Auth (email/password), sessions in D1 |
+| Social login | GitHub and Google |
+| Email | Email Service (verification and password reset) |
 | Ops | Workers Logs + Traces + Issues, Rate Limiting bindings, AI Gateway spend limits |
 | Tooling | Biome (lint/format), Vitest, Lefthook, GitHub Actions |
 | Package Manager | pnpm 12 with workspaces |
@@ -21,7 +41,7 @@ A production-ready monorepo starter template for building AI-powered single-page
 
 ### Prerequisites
 
-- Node.js >= 20
+- Node.js >= 24 (the current LTS line; `pnpm install` refuses older versions)
 - pnpm 12 (`corepack enable && corepack prepare pnpm@12.6.0 --activate`)
 - A Cloudflare account (for Workers AI and deployment)
 
@@ -34,12 +54,14 @@ pnpm install
 # Approve build scripts (required by pnpm 12)
 pnpm approve-builds
 
-# Create local dev secrets
-cp .dev.vars.example .dev.vars
+# Create .dev.vars (with a generated auth secret) and apply the local database schema
+pnpm local:setup
 
 # Login to Cloudflare (needed for Workers AI)
 pnpm exec wrangler login
 ```
+
+If something doesn't work, `pnpm local:doctor` checks your Node and pnpm versions, `.dev.vars` and the local database, and prints the command that fixes each problem. Add `--docker` to also check Docker (only needed for `dev:containers`) and `--account` to check your Cloudflare login. `pnpm local:setup` is safe to run again: it never overwrites `.dev.vars`, and it applies only new migrations.
 
 ### Create Cloudflare Resources
 
@@ -62,24 +84,28 @@ pnpm exec wrangler r2 bucket create cf-ai-spa-bucket-staging
 ```bash
 # Start both frontend (Vite :5173) and backend (Wrangler :8787) — no Docker needed
 pnpm run dev
+```
 
-# Same, but with the code sandbox container enabled (requires Docker running)
+<!-- @feature:sandbox:begin -->
+To run the code sandbox container too (requires Docker running):
+
+```bash
 pnpm run dev:containers
 ```
 
-`pnpm run dev` disables containers, so everything except `/api/sandbox/*` and the sandbox step of agent tasks works without Docker; those return 503 / error locally. Use `dev:containers` to exercise them.
+`pnpm run dev` disables containers, so everything except `/api/sandbox/*` and the sandbox step of agent tasks works without Docker; those return 503 / error locally.
+
+<!-- @feature:sandbox:end -->
 
 Open http://localhost:5173 — the Vite dev server proxies `/api/*` requests to the Worker on port 8787.
 
 ### Local Auth
 
-Auth is real locally too, with no bypass flag. Apply the D1 schema once, then sign up with email and password at http://localhost:5173/sign-in:
+Auth is real locally too, with no bypass flag. `pnpm local:setup` already applied the D1 schema, so sign up with email and password at http://localhost:5173/sign-in. After pulling new migrations, run `pnpm local:setup` again.
 
-```bash
-pnpm exec wrangler d1 migrations apply DB --local
-```
+`.dev.vars` needs `BETTER_AUTH_SECRET` (`openssl rand -base64 32`, generated for you by `pnpm local:setup`) and `BETTER_AUTH_URL=http://localhost:5173`.
 
-`.dev.vars` needs `BETTER_AUTH_SECRET` (`openssl rand -base64 32`) and `BETTER_AUTH_URL=http://localhost:5173`. To test social login, create OAuth apps with the callback URLs in `.dev.vars.example` and set the matching `*_CLIENT_ID` / `*_CLIENT_SECRET`. A provider is only enabled when both values are present.
+To test social login, create OAuth apps with the callback URLs in `.dev.vars.example` and set the matching `*_CLIENT_ID` / `*_CLIENT_SECRET`. A provider is only enabled when both values are present.
 
 ## Project Structure
 
@@ -91,10 +117,10 @@ cf-ai-spa/
 │   │   └── src/
 │   │       ├── index.ts        # App entry, route mounting, DO/Workflow exports
 │   │       ├── env.ts          # Typed Cloudflare bindings
-│   │       ├── lib/            # Better Auth factory, email sending
+│   │       ├── lib/            # Better Auth factory and helpers
 │   │       ├── middleware/     # Session auth, rate limiting
 │   │       ├── routes/         # API route handlers
-│   │       ├── durable-objects/# Conversation (chat history), CodeSandbox (container)
+│   │       ├── durable-objects/# Conversation (chat history)
 │   │       └── workflows/      # AgentTaskWorkflow
 │   └── web/                    # React SPA
 │       └── src/
@@ -116,7 +142,7 @@ cf-ai-spa/
 
 | Command | Description |
 |---------|-------------|
-| `pnpm run dev` | Start dev servers (Vite + Wrangler), containers disabled |
+| `pnpm run dev` | Start dev servers (Vite + Wrangler) |
 | `pnpm run dev:containers` | Same, with the sandbox container (needs Docker) |
 | `pnpm run build` | Build the web app |
 | `pnpm run typecheck` | Typecheck all packages |
@@ -137,15 +163,15 @@ cf-ai-spa/
 These can't live in the repo. Do each for **production** and **staging**:
 
 1. **Workers Paid plan.** Required for Containers (the code sandbox).
-2. **Create resources and replace the `YOUR_*` IDs** in `wrangler.jsonc` (see [Create Cloudflare Resources](#create-cloudflare-resources)).
-3. **Create the AI Gateways** `cf-ai-spa-production` and `cf-ai-spa-staging` (dashboard → AI → AI Gateway). Without them, chat fails with `Please configure AI Gateway`. On each gateway:
+1. **Create resources and replace the `YOUR_*` IDs** in `wrangler.jsonc` (see [Create Cloudflare Resources](#create-cloudflare-resources)).
+1. **Create the AI Gateways** `cf-ai-spa-production` and `cf-ai-spa-staging` (dashboard → AI → AI Gateway). Without them, chat fails with `Please configure AI Gateway`. On each gateway:
    - Add **spend limits**, scoped per user with the `userId` metadata dimension that every request sends.
    - Add a total daily cap.
    - Turn caching off.
-4. **Set the auth secrets**: `BETTER_AUTH_SECRET` and `BETTER_AUTH_URL`, plus OAuth credentials if you use them (see [Auth Model](#auth-model)).
-5. **Email (optional, recommended).** Run `wrangler email sending enable <your-domain>`, then set `EMAIL_FROM` in `vars`. This turns on email verification and password reset.
-6. **Sign-up policy.** `AUTH_ALLOWED_EMAIL_DOMAINS` is empty, so **sign-up is open to anyone**. Set it to restrict sign-up to specific domains.
-7. **Rate limits.** `namespace_id`s `1001`/`1002` (production), `2001`/`2002` (staging) and `3001`/`3002` (previews) must not collide with other Workers in the account.
+1. **Set the auth secrets**: `BETTER_AUTH_SECRET` and `BETTER_AUTH_URL` (see [Auth Model](#auth-model)).
+1. **Email (optional, recommended).** Run `wrangler email sending enable <your-domain>`, then set `EMAIL_FROM` in `vars`. This turns on email verification and password reset.
+1. **Sign-up policy.** `AUTH_ALLOWED_EMAIL_DOMAINS` is empty, so **sign-up is open to anyone**. Set it to restrict sign-up to specific domains.
+1. **Rate limits.** `namespace_id`s `1001`/`1002` (production), `2001`/`2002` (staging) and `3001`/`3002` (previews) must not collide with other Workers in the account.
 8. **PR previews** (staging Worker only):
    - Replace `YOUR_SUBDOMAIN` in `env.staging.previews.vars.BETTER_AUTH_ALLOWED_HOSTS` with your workers.dev subdomain.
    - Set the preview base secrets once:
@@ -154,7 +180,8 @@ These can't live in the repo. Do each for **production** and **staging**:
      pnpm exec wrangler preview base-config secret put BETTER_AUTH_URL --env staging   # the staging URL (fallback)
      ```
    - Previews inherit nothing from staging, so `env.staging.previews` repeats every binding, pointed at staging resources.
-   - Email/password sign-in works on previews. Social login doesn't, because OAuth callback URLs must be registered per hostname.
+   - Email/password sign-in works on previews.
+   - Social login doesn't work on previews, because OAuth callback URLs must be registered per hostname.
 
 ### Environments
 
@@ -237,7 +264,7 @@ The chat endpoint at `/api/ai/chat` uses TanStack AI with the `@cloudflare/tanst
 | `CodeSandbox` Durable Object + Container | One Linux container per user (Cloudflare-managed `cloudflare/debian-trixie`, Node 24, `lite`, **no Internet**). Runs `node -e <code>` with a 10s timeout and 64KB output cap, and stops after 5 minutes idle | `POST /api/sandbox/exec` `{ code }` |
 | `AgentTaskWorkflow` | Durable steps: **generate code** (AI, retried) → **run in sandbox** (not retried, since generated code may have side effects) → **save to conversation**. Task ids are prefixed with the owner's user id, which is used as the ownership check | `POST /api/tasks` `{ prompt, conversationId? }` → `GET /api/tasks/:id` |
 
-All of these require a session. Sandbox and task requests share the per-user `AI_RATE_LIMITER` with chat. Clients can only pick models in `ALLOWED_MODELS` (`packages/shared`).
+All of these require a session. Clients can only pick models in `ALLOWED_MODELS` (`packages/shared`).
 
 **Previews:** each `wrangler preview --env staging` gets its own Durable Object namespaces, but Workflows aren't created per preview. `AGENT_TASK` in a preview runs the **staging** Workflow code, so Workflow changes are first tested for real on staging.
 
@@ -245,16 +272,17 @@ All of these require a session. Sandbox and task requests share the per-user `AI
 
 Auth is handled by [Better Auth](https://better-auth.com), running inside the Worker:
 
-- `/api/auth/*` is served by Better Auth (`apps/api/src/lib/auth.ts`): email/password sign-up and sign-in, plus GitHub and Google when their credentials are set.
+- `/api/auth/*` is served by Better Auth (`apps/api/src/lib/auth.ts`): email/password sign-up and sign-in.
+- GitHub and Google sign-in turns on when both a client ID and a client secret are set for the provider.
 - Users, accounts and sessions live in D1. The schema is in `apps/api/migrations/`.
 - `authMiddleware` checks the session cookie with `auth.api.getSession()` and returns 401 if there's no valid session. It protects `/api/ai/*`.
 - The session cookie is `HttpOnly` and first-party, since the SPA and API share an origin. Better Auth rejects cross-origin `POST`s to its endpoints (CSRF protection), using `BETTER_AUTH_URL` as the trusted origin.
-- **Sign-up policy:** `AUTH_ALLOWED_EMAIL_DOMAINS` (comma-separated) restricts which email domains can create accounts, for both email and social sign-up, via a Better Auth database hook. Empty means open sign-up.
+- **Sign-up policy:** `AUTH_ALLOWED_EMAIL_DOMAINS` (comma-separated) restricts which email domains can create accounts, for every sign-up path, via a Better Auth database hook. Empty means open sign-up.
 - **Email verification and password reset** turn on automatically when `EMAIL_FROM` is set. Emails go through the Email Service `send_email` binding inside `waitUntil`, so response timing doesn't reveal whether an account exists. `/api/auth/providers` tells the SPA which social providers, verification and reset are available, and the sign-in page shows only those.
-- **Rate limits:** `AUTH_RATE_LIMITER` allows 10 requests per minute per client IP on sign-in, sign-up and reset. `AI_RATE_LIMITER` allows 20 per minute per user on chat, sandbox and tasks.
+- **Rate limits:** `AUTH_RATE_LIMITER` allows 10 requests per minute per client IP on sign-in, sign-up and reset. `AI_RATE_LIMITER` allows 20 per minute per user on chat and the other compute endpoints.
 - The `/chat` route guard in the SPA only controls what the user sees. The API enforces auth whatever the client does.
 
-**Per-environment secrets:** each environment needs its own `BETTER_AUTH_SECRET` and `BETTER_AUTH_URL`, and its own OAuth apps, because callback URLs are per-domain:
+**Per-environment secrets:** each environment needs its own `BETTER_AUTH_SECRET` and `BETTER_AUTH_URL`, because callback URLs and secrets are per-domain:
 
 ```bash
 pnpm exec wrangler secret put BETTER_AUTH_SECRET --env staging

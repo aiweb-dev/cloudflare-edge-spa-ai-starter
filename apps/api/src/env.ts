@@ -11,27 +11,37 @@ export interface Env {
     KV: KVNamespace;
     BUCKET: R2Bucket;
     CONVERSATION: DurableObjectNamespace<Conversation>;
+    // @feature:sandbox:begin
     SANDBOX: DurableObjectNamespace<CodeSandbox>;
+    // @feature:sandbox:end
+    // @feature:agent-tasks:begin
     AGENT_TASK: Workflow<AgentTaskParams>;
+    // @feature:agent-tasks:end
     AUTH_RATE_LIMITER: RateLimit;
     AI_RATE_LIMITER: RateLimit;
+    // @feature:email:begin
     EMAIL: SendEmail;
+    // @feature:email:end
     ENVIRONMENT: "development" | "staging" | "production";
     AI_GATEWAY_ID: string;
     // Comma-separated email domains allowed to sign up; empty = open sign-up
     AUTH_ALLOWED_EMAIL_DOMAINS?: string;
+    // @feature:email:begin
     // Sender for verification/reset emails; its domain must be onboarded to Email Service.
     // Unset = email verification and password reset are disabled.
     EMAIL_FROM?: string;
+    // @feature:email:end
     // Secrets — set with `wrangler secret put <NAME> [--env staging]`, or in .dev.vars locally
     BETTER_AUTH_SECRET: string;
     BETTER_AUTH_URL: string;
     // Previews only: comma-separated hostnames (wildcards OK) for a per-request base URL
     BETTER_AUTH_ALLOWED_HOSTS?: string;
+    // @feature:social-login:begin
     GITHUB_CLIENT_ID?: string;
     GITHUB_CLIENT_SECRET?: string;
     GOOGLE_CLIENT_ID?: string;
     GOOGLE_CLIENT_SECRET?: string;
+    // @feature:social-login:end
   };
   Variables: {
     auth: Auth;

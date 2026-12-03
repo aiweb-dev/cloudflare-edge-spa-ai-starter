@@ -1,0 +1,28 @@
+{
+  "name": "create-cf-edge-spa",
+  "version": "0.0.0",
+  "description": "Create a project from the Cloudflare edge SPA + AI starter template",
+  "type": "module",
+  "license": "MIT",
+  "bin": {
+    "create-cf-edge-spa": "./dist/cli.js"
+  },
+  "files": [
+    "dist"
+  ],
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
+  },
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "node --test --test-timeout=120000 \"src/**/*.test.ts\""
+  },
+  "devDependencies": {
+    "typescript": "^7.0.2"
+  }
+}

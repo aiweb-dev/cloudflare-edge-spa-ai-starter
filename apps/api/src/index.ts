@@ -53,11 +53,15 @@ for (const path of [
 }
 
 // `/x/*` also matches `/x` in Hono, so register each middleware once. The per-user
-// AI limit on sandbox/tasks is applied inside the routes, only where compute is spent.
+// AI limit on the compute routes is applied inside them, only where compute is spent.
 app.use("/api/ai/*", authMiddleware, rateLimit("AI_RATE_LIMITER", byUserId));
 app.use("/api/conversations/*", authMiddleware);
+// @feature:sandbox:begin
 app.use("/api/sandbox/*", authMiddleware);
+// @feature:sandbox:end
+// @feature:agent-tasks:begin
 app.use("/api/tasks/*", authMiddleware);
+// @feature:agent-tasks:end
 
 // Chained so `AppType` carries every route's input and output types for the RPC client.
 const routes = app
@@ -66,9 +70,14 @@ const routes = app
   .on(["GET", "POST"], "/api/auth/*", (c) => c.var.auth.handler(c.req.raw))
   .route("/api", healthRoutes)
   .route("/api/ai", aiRoutes)
-  .route("/api/conversations", conversationRoutes)
+  // @feature:sandbox:begin
   .route("/api/sandbox", sandboxRoutes)
-  .route("/api/tasks", taskRoutes);
+  // @feature:sandbox:end
+  // @feature:agent-tasks:begin
+  .route("/api/tasks", taskRoutes)
+  // @feature:agent-tasks:end
+  // Keep a feature-independent route last: it carries the statement's closing semicolon.
+  .route("/api/conversations", conversationRoutes);
 
 app.notFound((c) => c.json({ error: "Not found" }, 404));
 

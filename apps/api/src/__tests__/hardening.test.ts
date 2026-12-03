@@ -28,7 +28,7 @@ describe("API hardening", () => {
   });
 
   it("rejects cross-site form posts (CSRF)", async () => {
-    const response = await SELF.fetch("http://localhost/api/tasks", {
+    const response = await SELF.fetch("http://localhost/api/ai/chat", {
       method: "POST",
       headers: {
         "Content-Type": "application/x-www-form-urlencoded",

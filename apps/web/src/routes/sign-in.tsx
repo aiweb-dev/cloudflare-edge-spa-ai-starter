@@ -142,6 +142,7 @@ function SignInPage() {
             </Button>
           </form>
 
+          {/* @feature:email:begin */}
           {mode === "sign-in" && capabilities.passwordReset && (
             <p className="text-center text-sm">
               <Link
@@ -152,6 +153,7 @@ function SignInPage() {
               </Link>
             </p>
           )}
+          {/* @feature:email:end */}
 
           <p className="text-center text-sm text-muted-foreground">
             {mode === "sign-in" ? "No account?" : "Already have an account?"}{" "}

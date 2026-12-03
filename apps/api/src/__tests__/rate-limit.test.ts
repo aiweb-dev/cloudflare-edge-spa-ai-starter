@@ -65,6 +65,7 @@ describe("AI_RATE_LIMITER (20/60s per user)", () => {
   });
 });
 
+// @feature:agent-tasks:begin
 describe("AI_RATE_LIMITER on agent endpoints", () => {
   it("counts each task creation once, and never limits status polling", async () => {
     const cookie = await signUpAndGetCookie();
@@ -85,3 +86,4 @@ describe("AI_RATE_LIMITER on agent endpoints", () => {
     expect(poll.status).toBe(404);
   });
 });
+// @feature:agent-tasks:end

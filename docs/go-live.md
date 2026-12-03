@@ -14,6 +14,7 @@ Run every command from the repository root. `<subdomain>` means your account's `
 
 ---
 
+<!-- @feature:sandbox:begin -->
 ## 1. Sandbox with Docker, locally (task 7.1)
 
 `pnpm run dev` starts with containers disabled. This step uses the container-enabled variant.
@@ -53,6 +54,7 @@ Run every command from the repository root. `<subdomain>` means your account's `
 
 ---
 
+<!-- @feature:sandbox:end -->
 ## 2. Stand up staging (task 7.2)
 
 ### 2.1 Account prerequisites
@@ -107,12 +109,14 @@ pnpm exec wrangler preview base-config secret put BETTER_AUTH_SECRET --env stagi
 pnpm exec wrangler preview base-config secret put BETTER_AUTH_URL --env staging   # the staging URL
 ```
 
+<!-- @feature:email:begin -->
 ### 2.6 Optional: email verification and password reset
 ```bash
 pnpm exec wrangler email sending enable <your-domain>
 ```
 Then set `EMAIL_FROM` (for example `noreply@<your-domain>`) under `env.staging.vars` and `env.staging.previews.vars`, and redeploy. Sign-up then requires email verification.
 
+<!-- @feature:email:end -->
 **Verify:**
 ```bash
 S=https://cf-ai-spa-staging.<subdomain>.workers.dev
@@ -129,6 +133,7 @@ curl -s -b /tmp/stg.jar -X POST $S/api/ai/chat -H 'Content-Type: application/jso
 
 ---
 
+<!-- @feature:agent-tasks:begin -->
 ## 3. Agent task on staging (task 7.4)
 
 Use the session from step 2:
@@ -150,12 +155,13 @@ If it ends `errored` at `run in sandbox`, check that the plan includes Container
 
 ---
 
+<!-- @feature:agent-tasks:end -->
 ## 4. Repo, Workers Builds and a PR preview (task 7.3)
 
 ### 4.1 Commit and push
 ```bash
 git add -A
-git commit -m "Production-ready template: Better Auth, staging, DOs, Workflows, Sandbox"
+git commit -m "Initial project setup"
 git remote add origin git@github.com:<owner>/cf-ai-spa.git
 git push -u origin main
 git branch production && git push -u origin production

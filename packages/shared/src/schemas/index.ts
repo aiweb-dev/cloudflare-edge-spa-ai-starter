@@ -1,4 +1,4 @@
-export { AgentTaskRequestSchema, SandboxExecRequestSchema } from "./agent.js";
+export { AgentTaskRequestSchema } from "./agent.js";
 export {
   ALLOWED_MODELS,
   ChatMessageSchema,
@@ -10,4 +10,5 @@ export {
   MAX_MESSAGE_CHARS,
   MAX_WIRE_MESSAGES,
 } from "./chat.js";
+export { SandboxExecRequestSchema } from "./sandbox.js";
 export { UserSchema } from "./user.js";

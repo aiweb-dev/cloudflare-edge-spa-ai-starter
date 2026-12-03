@@ -10,25 +10,31 @@ export type SocialProviderId = "github" | "google";
 
 // Only enable a social provider when both its credentials are configured, so
 // local dev and tests work with email/password alone.
+interface SocialCredentials {
+  clientId: string | undefined;
+  clientSecret: string | undefined;
+}
+
+type ReadCredentials = (env: Bindings) => SocialCredentials;
+
+// One entry per provider: where its credentials live in the environment.
+const socialCredentials: Partial<Record<SocialProviderId, ReadCredentials>> = {
+  // @feature:social-login:begin
+  github: (env) => ({ clientId: env.GITHUB_CLIENT_ID, clientSecret: env.GITHUB_CLIENT_SECRET }),
+  google: (env) => ({ clientId: env.GOOGLE_CLIENT_ID, clientSecret: env.GOOGLE_CLIENT_SECRET }),
+  // @feature:social-login:end
+};
+
 function socialProviders(env: Bindings) {
-  return {
-    ...(env.GITHUB_CLIENT_ID && env.GITHUB_CLIENT_SECRET
-      ? {
-          github: {
-            clientId: env.GITHUB_CLIENT_ID,
-            clientSecret: env.GITHUB_CLIENT_SECRET,
-          },
-        }
-      : {}),
-    ...(env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET
-      ? {
-          google: {
-            clientId: env.GOOGLE_CLIENT_ID,
-            clientSecret: env.GOOGLE_CLIENT_SECRET,
-          },
-        }
-      : {}),
-  };
+  const enabled: Partial<Record<SocialProviderId, { clientId: string; clientSecret: string }>> = {};
+  for (const [id, read] of Object.entries(socialCredentials) as [
+    SocialProviderId,
+    ReadCredentials,
+  ][]) {
+    const { clientId, clientSecret } = read(env);
+    if (clientId && clientSecret) enabled[id] = { clientId, clientSecret };
+  }
+  return enabled;
 }
 
 export function enabledSocialProviders(env: Bindings): SocialProviderId[] {
@@ -64,7 +70,9 @@ function baseURL(env: Bindings) {
 // Bindings are per-request on Workers, so the auth instance is created per
 // request (cached on the Hono context by the middleware) rather than at module scope.
 export function createAuth(env: Bindings) {
+  // @feature:email:begin
   const emailEnabled = isEmailConfigured(env);
+  // @feature:email:end
 
   return betterAuth({
     database: env.DB,
@@ -73,6 +81,7 @@ export function createAuth(env: Bindings) {
     basePath: "/api/auth",
     emailAndPassword: {
       enabled: true,
+      // @feature:email:begin
       // Verification is only enforceable when we can actually send email.
       requireEmailVerification: emailEnabled,
       ...(emailEnabled && {
@@ -87,7 +96,9 @@ export function createAuth(env: Bindings) {
           );
         },
       }),
+      // @feature:email:end
     },
+    // @feature:email:begin
     ...(emailEnabled && {
       emailVerification: {
         sendOnSignUp: true,
@@ -103,6 +114,7 @@ export function createAuth(env: Bindings) {
         },
       },
     }),
+    // @feature:email:end
     socialProviders: socialProviders(env),
     // Better Auth's limiter defaults to in-memory storage, which on Workers is per
     // isolate and so ineffective. Credential and email endpoints are limited by the

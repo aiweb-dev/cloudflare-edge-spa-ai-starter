@@ -10,7 +10,7 @@ describe("GET /api/auth/providers", () => {
   it("reports only configured capabilities", async () => {
     const response = await SELF.fetch("http://localhost/api/auth/providers");
     expect(response.status).toBe(200);
-    // No OAuth credentials or EMAIL_FROM in the test env
+    // No OAuth credentials or email sender in the test env
     expect(await response.json()).toEqual({
       socialProviders: [],
       emailVerification: false,
@@ -55,6 +55,7 @@ describe("sign-up domain policy (database hook)", () => {
   });
 });
 
+// @feature:email:begin
 describe("email verification (EMAIL_FROM set)", () => {
   const auth = createAuth({ ...baseEnv, EMAIL_FROM: "noreply@example.com" });
 
@@ -70,6 +71,7 @@ describe("email verification (EMAIL_FROM set)", () => {
     ).rejects.toThrow(/verif/i);
   });
 });
+// @feature:email:end
 
 describe("preview hosts (BETTER_AUTH_ALLOWED_HOSTS)", () => {
   const auth = createAuth({

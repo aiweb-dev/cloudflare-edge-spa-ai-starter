@@ -12,6 +12,7 @@ BETTER_AUTH_SECRET=replace-with-a-random-32-byte-secret
 # The origin the browser uses. In dev that's the Vite server, which proxies /api to wrangler.
 BETTER_AUTH_URL=http://localhost:5173
 
+# @feature:social-login:begin
 # Optional social providers — a provider is enabled only when both values are set.
 # GitHub callback URL: http://localhost:5173/api/auth/callback/github
 # GITHUB_CLIENT_ID=
@@ -19,3 +20,4 @@ BETTER_AUTH_URL=http://localhost:5173
 # Google callback URL: http://localhost:5173/api/auth/callback/google
 # GOOGLE_CLIENT_ID=
 # GOOGLE_CLIENT_SECRET=
+# @feature:social-login:end

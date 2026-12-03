@@ -1,6 +1,8 @@
 packages:
   - "apps/*"
   - "packages/*"
+# Fail `pnpm install` on an unsupported Node (see `engines` in package.json), before any script runs.
+engineStrict: true
 allowBuilds:
   '@google/genai': true
   '@openrouter/sdk': true

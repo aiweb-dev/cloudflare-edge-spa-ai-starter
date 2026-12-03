@@ -119,6 +119,7 @@ describe("ChatRequestSchema", () => {
   });
 });
 
+// @feature:sandbox:begin
 describe("SandboxExecRequestSchema", () => {
   it("rejects empty and oversized code", () => {
     expect(SandboxExecRequestSchema.safeParse({ code: "" }).success).toBe(false);
@@ -126,6 +127,7 @@ describe("SandboxExecRequestSchema", () => {
     expect(SandboxExecRequestSchema.safeParse({ code: "console.log(1)" }).success).toBe(true);
   });
 });
+// @feature:sandbox:end
 
 describe("UserSchema", () => {
   it("validates a valid user", () => {

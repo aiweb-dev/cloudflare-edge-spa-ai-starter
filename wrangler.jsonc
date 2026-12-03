@@ -5,10 +5,12 @@
   "name": "cf-ai-spa",
   "compatibility_date": "2026-09-27",
   "compatibility_flags": ["nodejs_compat"],
+  // @feature:sandbox:begin
   // Containers are off by default locally (and in tests: @cloudflare/vitest-plugin >=1.10
   // would otherwise build the sandbox image and need Docker). `pnpm run dev:containers`
   // opts back in with --enable-containers.
   "dev": { "enable_containers": false },
+  // @feature:sandbox:end
   "main": "apps/api/src/index.ts",
   "assets": {
     "directory": "apps/web/dist",
@@ -16,9 +18,11 @@
     "binding": "ASSETS",
     "run_worker_first": ["/api/*"]
   },
-  // Secrets (not in this file): BETTER_AUTH_SECRET, BETTER_AUTH_URL, and optionally
-  // GITHUB_CLIENT_ID/SECRET, GOOGLE_CLIENT_ID/SECRET — set per environment with
-  // `wrangler secret put <NAME> [--env staging]`, and in .dev.vars locally.
+  // Secrets (not in this file): BETTER_AUTH_SECRET and BETTER_AUTH_URL,
+  // @feature:social-login:begin
+  // and optionally GITHUB_CLIENT_ID/SECRET, GOOGLE_CLIENT_ID/SECRET,
+  // @feature:social-login:end
+  // set per environment with `wrangler secret put <NAME> [--env staging]`, and in .dev.vars locally.
   // Overridden locally by .dev.vars (ENVIRONMENT=development)
   "vars": {
     "ENVIRONMENT": "production",
@@ -26,9 +30,11 @@
     "AI_GATEWAY_ID": "cf-ai-spa-production",
     // Empty = open sign-up. Comma-separated domains to restrict, e.g. "example.com".
     "AUTH_ALLOWED_EMAIL_DOMAINS": "",
+    // @feature:email:begin
     // Empty = email verification & password reset disabled. Domain must be onboarded:
     // `wrangler email sending enable <domain>`
     "EMAIL_FROM": ""
+    // @feature:email:end
   },
   "observability": {
     "enabled": true,
@@ -47,8 +53,10 @@
     // Per user on /api/ai/*
     { "name": "AI_RATE_LIMITER", "namespace_id": "1002", "simple": { "limit": 20, "period": 60 } }
   ],
+  // @feature:email:begin
   // Email Service — verification & password-reset emails (sent only when EMAIL_FROM is set)
   "send_email": [{ "name": "EMAIL" }],
+  // @feature:email:end
   // AI binding — Workers AI + AI Gateway
   "ai": {
     "binding": "AI"
@@ -76,16 +84,30 @@
       "bucket_name": "cf-ai-spa-bucket"
     }
   ],
-  // Durable Objects: Conversation (chat history, SQLite) and CodeSandbox (owns a container)
+  // Durable Objects: Conversation (chat history, SQLite)
   "durable_objects": {
     "bindings": [
       { "name": "CONVERSATION", "class_name": "Conversation" },
+      // @feature:sandbox:begin
+      // CodeSandbox owns a container (see "containers")
       { "name": "SANDBOX", "class_name": "CodeSandbox" }
+      // @feature:sandbox:end
     ]
   },
   // Class lifecycle changes (new/renamed/deleted classes) require `wrangler deploy`,
   // not `wrangler versions upload`. Never edit an applied migration; append a new tag.
-  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Conversation", "CodeSandbox"] }],
+  "migrations": [
+    {
+      "tag": "v1",
+      "new_sqlite_classes": [
+        "Conversation",
+        // @feature:sandbox:begin
+        "CodeSandbox"
+        // @feature:sandbox:end
+      ]
+    }
+  ],
+  // @feature:sandbox:begin
   // Durable Object-managed container (public beta). The DO picks image + size at start();
   // it uses the Cloudflare-managed `cloudflare/debian-trixie` image, so no Dockerfile.
   // Requires the Workers Paid plan. `name` must be unique in the account.
@@ -96,10 +118,13 @@
       "scheduling_policy": "durable_object"
     }
   ],
+  // @feature:sandbox:end
+  // @feature:agent-tasks:begin
   // Workflow names are account-global, so staging uses a different name.
   "workflows": [
     { "binding": "AGENT_TASK", "name": "cf-ai-spa-agent-task", "class_name": "AgentTaskWorkflow" }
   ],
+  // @feature:agent-tasks:end
   "env": {
     // Bindings and vars are non-inheritable: every one must be redeclared here,
     // otherwise the staging Worker silently deploys without it.
@@ -108,7 +133,9 @@
         "ENVIRONMENT": "staging",
         "AI_GATEWAY_ID": "cf-ai-spa-staging",
         "AUTH_ALLOWED_EMAIL_DOMAINS": "",
+        // @feature:email:begin
         "EMAIL_FROM": ""
+        // @feature:email:end
       },
       // Full trace sampling in staging; logs/issues as production
       "observability": {
@@ -129,7 +156,9 @@
           "simple": { "limit": 20, "period": 60 }
         }
       ],
+      // @feature:email:begin
       "send_email": [{ "name": "EMAIL" }],
+      // @feature:email:end
       "ai": {
         "binding": "AI"
       },
@@ -159,10 +188,24 @@
       "durable_objects": {
         "bindings": [
           { "name": "CONVERSATION", "class_name": "Conversation" },
+          // @feature:sandbox:begin
+          // CodeSandbox owns a container (see "containers")
           { "name": "SANDBOX", "class_name": "CodeSandbox" }
+          // @feature:sandbox:end
         ]
       },
-      "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Conversation", "CodeSandbox"] }],
+      "migrations": [
+        {
+          "tag": "v1",
+          "new_sqlite_classes": [
+            "Conversation",
+            // @feature:sandbox:begin
+            "CodeSandbox"
+            // @feature:sandbox:end
+          ]
+        }
+      ],
+      // @feature:sandbox:begin
       "containers": [
         {
           "class_name": "CodeSandbox",
@@ -170,6 +213,8 @@
           "scheduling_policy": "durable_object"
         }
       ],
+      // @feature:sandbox:end
+      // @feature:agent-tasks:begin
       "workflows": [
         {
           "binding": "AGENT_TASK",
@@ -177,11 +222,18 @@
           "class_name": "AgentTaskWorkflow"
         }
       ],
+      // @feature:agent-tasks:end
       // PR previews (`wrangler preview --env staging`). Each preview gets its own DO
       // namespaces automatically, but bindings read from `env` must be declared here or
-      // the preview fails with error 1101. DO-managed containers can't be declared under
-      // `previews` (wrangler rejects it); the sandbox comes from the env-level entry. Workflows are NOT created per
-      // preview: AGENT_TASK binds to the existing staging Workflow (staging's code).
+      // the preview fails with error 1101.
+      // @feature:sandbox:begin
+      // DO-managed containers can't be declared under `previews` (wrangler rejects it); the
+      // sandbox comes from the env-level entry.
+      // @feature:sandbox:end
+      // @feature:agent-tasks:begin
+      // Workflows are NOT created per preview: AGENT_TASK binds to the existing staging Workflow
+      // (staging's code).
+      // @feature:agent-tasks:end
       "previews": {
         // Previews inherit NOTHING from the environment above. Every var/binding the code
         // reads must be repeated here (pointed at staging resources), or requests 1101.
@@ -191,7 +243,9 @@
           "ENVIRONMENT": "staging",
           "AI_GATEWAY_ID": "cf-ai-spa-staging",
           "AUTH_ALLOWED_EMAIL_DOMAINS": "",
+          // @feature:email:begin
           "EMAIL_FROM": "",
+          // @feature:email:end
           // Preview URLs are <preview>-<worker>.<subdomain>.workers.dev; replace YOUR_SUBDOMAIN.
           "BETTER_AUTH_ALLOWED_HOSTS": "*-cf-ai-spa-staging.YOUR_SUBDOMAIN.workers.dev"
         },
@@ -219,13 +273,19 @@
             "simple": { "limit": 20, "period": 60 }
           }
         ],
+        // @feature:email:begin
         "send_email": [{ "name": "EMAIL" }],
+        // @feature:email:end
         "durable_objects": {
           "bindings": [
             { "name": "CONVERSATION", "class_name": "Conversation" },
+            // @feature:sandbox:begin
+            // CodeSandbox owns a container (see "containers")
             { "name": "SANDBOX", "class_name": "CodeSandbox" }
+            // @feature:sandbox:end
           ]
         },
+        // @feature:agent-tasks:begin
         "workflows": [
           {
             "binding": "AGENT_TASK",
@@ -233,6 +293,7 @@
             "class_name": "AgentTaskWorkflow"
           }
         ]
+        // @feature:agent-tasks:end
       }
     }
   }

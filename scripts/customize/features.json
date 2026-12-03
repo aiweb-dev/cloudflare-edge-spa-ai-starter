@@ -1,0 +1,234 @@
+{
+  "features": {
+    "sandbox": {
+      "title": "Code sandbox",
+      "description": "Per-user isolated code execution: the CodeSandbox Durable Object, its container, and POST /api/sandbox/exec.",
+      "dependsOn": [],
+      "delete": [
+        "apps/api/src/durable-objects/code-sandbox.ts",
+        "apps/api/src/routes/sandbox.ts",
+        "apps/api/src/__tests__/sandbox.test.ts",
+        "packages/shared/src/schemas/sandbox.ts"
+      ],
+      "removeLines": [
+        {
+          "file": "package.json",
+          "pattern": "^\\s*\"dev:containers\":"
+        },
+        {
+          "file": "apps/api/src/index.ts",
+          "pattern": "^import \\{ sandboxRoutes \\}"
+        },
+        {
+          "file": "apps/api/src/index.ts",
+          "pattern": "^export \\{ CodeSandbox \\}"
+        },
+        {
+          "file": "apps/api/src/env.ts",
+          "pattern": "^import type \\{ CodeSandbox \\}"
+        },
+        {
+          "file": "packages/shared/src/schemas/index.ts",
+          "pattern": "^export \\{ SandboxExecRequestSchema \\}"
+        },
+        {
+          "file": "packages/shared/src/__tests__/schemas.test.ts",
+          "pattern": "^\\s+SandboxExecRequestSchema,$"
+        },
+        {
+          "file": "README.md",
+          "pattern": "^\\| Containers \\| Code sandbox"
+        },
+        {
+          "file": "README.md",
+          "pattern": "^\\| `pnpm run dev:containers` \\|"
+        },
+        {
+          "file": "README.md",
+          "pattern": "^1\\. \\*\\*Workers Paid plan\\.\\*\\*"
+        },
+        {
+          "file": "README.md",
+          "pattern": "^\\| `CodeSandbox` Durable Object"
+        },
+        {
+          "file": "apps/api/AGENTS.md",
+          "pattern": "^- `CodeSandbox` DO"
+        },
+        {
+          "file": "docs/go-live.md",
+          "pattern": "^\\| \\[1\\. Sandbox locally\\]"
+        },
+        {
+          "file": "docs/go-live.md",
+          "pattern": "^- \\*\\*Workers Paid plan\\*\\*: dashboard"
+        },
+        {
+          "file": "docs/go-live.md",
+          "pattern": "^\\| `503 Sandbox is not available` \\|"
+        },
+        {
+          "file": "docs/go-live.md",
+          "pattern": "^\\| `wrangler dev` fails with a Docker CLI error \\|"
+        }
+      ],
+      "replacements": []
+    },
+    "agent-tasks": {
+      "title": "Agent tasks",
+      "description": "Durable generate-run-save tasks: the AgentTaskWorkflow and /api/tasks. Runs its code in the sandbox.",
+      "dependsOn": ["sandbox"],
+      "delete": [
+        "apps/api/src/workflows/agent-task.ts",
+        "apps/api/src/routes/tasks.ts",
+        "apps/api/src/__tests__/agent.test.ts",
+        "packages/shared/src/schemas/agent.ts"
+      ],
+      "removeLines": [
+        {
+          "file": "apps/api/src/index.ts",
+          "pattern": "^import \\{ taskRoutes \\}"
+        },
+        {
+          "file": "apps/api/src/index.ts",
+          "pattern": "^export \\{ AgentTaskWorkflow \\}"
+        },
+        {
+          "file": "apps/api/src/env.ts",
+          "pattern": "^import type \\{ AgentTaskParams \\}"
+        },
+        {
+          "file": "packages/shared/src/schemas/index.ts",
+          "pattern": "^export \\{ AgentTaskRequestSchema \\}"
+        },
+        {
+          "file": "README.md",
+          "pattern": "^\\| Workflows \\| Durable agent tasks"
+        },
+        {
+          "file": "README.md",
+          "pattern": "^\\| `AgentTaskWorkflow` \\|"
+        },
+        {
+          "file": "README.md",
+          "pattern": "^\\*\\*Previews:\\*\\* each"
+        },
+        {
+          "file": "README.md",
+          "pattern": "^\u2502   \u2502       \u2514\u2500\u2500 workflows/ "
+        },
+        {
+          "file": "apps/api/AGENTS.md",
+          "pattern": "^- `AgentTaskWorkflow`"
+        },
+        {
+          "file": "apps/api/AGENTS.md",
+          "pattern": "^- Workflow tests:"
+        },
+        {
+          "file": "docs/go-live.md",
+          "pattern": "^\\| \\[3\\. Agent task on staging\\]"
+        },
+        {
+          "file": "docs/go-live.md",
+          "pattern": "^- Workflow changes in a PR run staging's Workflow code"
+        }
+      ],
+      "replacements": [
+        {
+          "file": "AGENTS.md",
+          "pattern": "chat and the agent Workflow use `binding",
+          "replacement": "chat uses `binding"
+        },
+        {
+          "file": "AGENTS.md",
+          "pattern": " and `workflows/agent-task\\.ts`",
+          "replacement": ""
+        },
+        {
+          "file": "AGENTS.md",
+          "pattern": "; `replyText\\(\\)` in `agent-task\\.ts` already handles the 0\\.71 `ChatResult` return from `chat\\(\\{ stream: false \\}\\)`",
+          "replacement": ""
+        }
+      ]
+    },
+    "email": {
+      "title": "Email Service",
+      "description": "Verification and password-reset emails through the send_email binding.",
+      "dependsOn": [],
+      "delete": ["apps/api/src/lib/email.ts", "apps/web/src/routes/reset-password.tsx"],
+      "removeLines": [
+        {
+          "file": "apps/api/src/lib/auth.ts",
+          "pattern": "^import \\{ waitUntil \\} from \"cloudflare:workers\";"
+        },
+        {
+          "file": "apps/api/src/lib/auth.ts",
+          "pattern": "^import \\{ isEmailConfigured, linkEmail, sendAuthEmail \\}"
+        },
+        {
+          "file": "apps/api/src/routes/auth-config.ts",
+          "pattern": "^import \\{ isEmailConfigured \\}"
+        },
+        {
+          "file": "README.md",
+          "pattern": "^\\| Email \\| Email Service"
+        },
+        {
+          "file": "README.md",
+          "pattern": "^1\\. \\*\\*Email \\(optional"
+        },
+        {
+          "file": "README.md",
+          "pattern": "^- \\*\\*Email verification and password reset\\*\\* turn on"
+        }
+      ],
+      "replacements": [
+        {
+          "file": "apps/web/src/routes/sign-in.tsx",
+          "pattern": "createFileRoute, Link, useNavigate",
+          "replacement": "createFileRoute, useNavigate"
+        }
+      ]
+    },
+    "social-login": {
+      "title": "Social login",
+      "description": "GitHub and Google sign-in, enabled when their credentials are set.",
+      "dependsOn": [],
+      "delete": ["apps/api/src/__tests__/social-login.test.ts"],
+      "removeLines": [
+        {
+          "file": "README.md",
+          "pattern": "^\\| Social login \\|"
+        },
+        {
+          "file": "README.md",
+          "pattern": "^To test social login"
+        },
+        {
+          "file": "README.md",
+          "pattern": "^- GitHub and Google sign-in turns on"
+        },
+        {
+          "file": "README.md",
+          "pattern": "Social login doesn't work on previews"
+        },
+        {
+          "file": "docs/go-live.md",
+          "pattern": "^Optionally add `GITHUB_CLIENT_ID`"
+        },
+        {
+          "file": "docs/go-live.md",
+          "pattern": "^- Social login doesn't work on previews"
+        }
+      ],
+      "replacements": [
+        {
+          "file": "apps/api/AGENTS.md",
+          "pattern": " Social providers turn on only when both their client ID and secret are set\\.",
+          "replacement": ""
+        }
+      ]
+    }
+  }
+}
