@@ -16,7 +16,7 @@
     "@hono/zod-validator": "^0.9.1",
     "@tanstack/ai": "^0.65.1",
     "better-auth": "1.7.29",
-    "hono": "^4.13.23",
+    "hono": "^5.0.3",
     "zod": "^4.6.7"
   },
   "devDependencies": {

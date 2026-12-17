@@ -215,7 +215,7 @@ importers:
         version: 0.2.1(@tanstack/ai@0.65.1(@opentelemetry/api@1.10.0)(zod@4.6.7))(google-auth-library@10.9.1(supports-color@10.2.2))(supports-color@10.2.2)(undici@7.30.2)(ws@8.23.1)(zod@4.6.7)
       '@hono/zod-validator':
         specifier: ^0.9.1
-        version: 0.9.1(hono@4.13.23)(zod@4.6.7)
+        version: 0.9.1(hono@5.0.3)(zod@4.6.7)
       '@tanstack/ai':
         specifier: ^0.65.1
         version: 0.65.1(@opentelemetry/api@1.10.0)(zod@4.6.7)
@@ -223,8 +223,8 @@ importers:
         specifier: 1.7.29
         version: 1.7.29(@opentelemetry/api@1.10.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(vitest@5.1.2(@opentelemetry/api@1.10.0)(@types/node@24.19.4)(vite@8.4.0(@types/node@24.19.4)(esbuild@0.28.1)(jiti@2.7.0)(yaml@2.9.1)))
       hono:
-        specifier: ^4.13.23
-        version: 4.13.23
+        specifier: ^5.0.3
+        version: 5.0.3
       zod:
         specifier: ^4.6.7
         version: 4.6.7
@@ -263,8 +263,8 @@ importers:
         specifier: 1.7.29
         version: 1.7.29(@opentelemetry/api@1.10.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(vitest@5.1.2(@opentelemetry/api@1.10.0)(@types/node@24.19.4)(vite@8.4.0(@types/node@24.19.4)(esbuild@0.28.1)(jiti@2.7.0)(yaml@2.9.1)))
       hono:
-        specifier: ^4.13.23
-        version: 4.13.23
+        specifier: ^5.0.3
+        version: 5.0.3
       react:
         specifier: ^19.3.1
         version: 19.3.1
@@ -315,8 +315,8 @@ importers:
         specifier: ^0.65.1
         version: 0.65.1(@opentelemetry/api@1.10.0)(zod@4.6.7)
       hono:
-        specifier: ^4.13.23
-        version: 4.13.23
+        specifier: ^5.0.3
+        version: 5.0.3
       zod:
         specifier: ^4.6.7
         version: 4.6.7
@@ -340,8 +340,8 @@ importers:
         specifier: 1.7.29
         version: 1.7.29(@opentelemetry/api@1.10.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(vitest@5.1.2(@opentelemetry/api@1.10.0)(@types/node@24.19.4)(vite@8.4.0(@types/node@24.19.4)(esbuild@0.28.1)(jiti@2.7.0)(yaml@2.9.1)))
       hono:
-        specifier: ^4.13.23
-        version: 4.13.23
+        specifier: ^5.0.3
+        version: 5.0.3
     devDependencies:
       '@cf-ai-spa/tsconfig':
         specifier: workspace:*
@@ -369,10 +369,10 @@ importers:
     dependencies:
       '@hono/zod-validator':
         specifier: ^0.9.1
-        version: 0.9.1(hono@4.13.23)(zod@4.6.7)
+        version: 0.9.1(hono@5.0.3)(zod@4.6.7)
       hono:
-        specifier: ^4.13.23
-        version: 4.13.23
+        specifier: ^5.0.3
+        version: 5.0.3
       zod:
         specifier: ^4.6.7
         version: 4.6.7
@@ -2949,9 +2949,9 @@ packages:
   hastscript@9.0.3:
     resolution: {integrity: sha512-1ALZXSmCGmW3h8AMz4R4+QKSKFi7sNgXLVwmwB8FYVtl1CwQ3WDkSAEY/d5tp1g/vbQgq2s1WlHgfO3jbw1TsA==}
 
-  hono@4.13.23:
-    resolution: {integrity: sha512-OS90dj7dcsftEEWCOef8jRbnHE5lbrOq0hNRqjSyPsOnaGZvvfof1KS05hQNb4kUOCfDq1mG3PmHoX37DMnHQg==}
-    engines: {node: '>=16.9.0'}
+  hono@5.0.3:
+    resolution: {integrity: sha512-2xMH6gh8+aX9cAOtx+IflNZIwEHP5tvs7ENACWW07kyAIAdSqKl3XkfcTvZLfIgmAuPvhOSVcCW6toMOMpHANw==}
+    engines: {node: '>=22.12.0'}
 
   html-url-attributes@3.0.1:
     resolution: {integrity: sha512-ol6UPyBWqsrO6EJySPz2O7ZSr856WDrEzM5zMqp+FJJLGMW35cLYmmZnl0vztAZxRUoNZJFTCohfjuIJ8I4QBQ==}
@@ -4605,9 +4605,9 @@ snapshots:
       - utf-8-validate
     optional: true
 
-  '@hono/zod-validator@0.9.1(hono@4.13.23)(zod@4.6.7)':
+  '@hono/zod-validator@0.9.1(hono@5.0.3)(zod@4.6.7)':
     dependencies:
-      hono: 4.13.23
+      hono: 5.0.3
       zod: 4.6.7
 
   '@img/colour@1.1.0': {}
@@ -6312,7 +6312,7 @@ snapshots:
       property-information: 7.2.0
       space-separated-tokens: 2.0.2
 
-  hono@4.13.23: {}
+  hono@5.0.3: {}
 
   html-url-attributes@3.0.1: {}
 

@@ -12,7 +12,7 @@
   },
   "dependencies": {
     "better-auth": "1.7.29",
-    "hono": "^4.13.23"
+    "hono": "^5.0.3"
   },
   "devDependencies": {
     "@cf-ai-spa/tsconfig": "workspace:*",
