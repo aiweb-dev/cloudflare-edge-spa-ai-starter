@@ -43,6 +43,7 @@ function ChatPage() {
 
   const { messages, sendMessage, isLoading, error } = useChat({
     connection: fetchHttpStream("/api/ai/chat"),
+    threadId: conversationId,
     forwardedProps: { conversationId },
   });
 

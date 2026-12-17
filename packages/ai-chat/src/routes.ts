@@ -40,6 +40,8 @@ export function createChatRoutes<E extends Env, Schema extends ZodType<ChatReque
       chat({
         adapter: chosen,
         stream: true,
+        // The conversation id when there is one; otherwise a one-off thread for this request.
+        threadId: conversationId ?? crypto.randomUUID(),
         systemPrompts: [systemPrompt],
         messages: fitToBudget(turns, maxContextChars),
       });

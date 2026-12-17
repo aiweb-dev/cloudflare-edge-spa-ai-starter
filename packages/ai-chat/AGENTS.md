@@ -1,6 +1,6 @@
 # @cf-ai-spa/ai-chat — AGENTS.md
 
-Streaming chat route over TanStack AI, with optional persisted history. Private workspace package (TypeScript source, no build step). It depends on `@tanstack/ai` (pinned at 0.65, see root `AGENTS.md` Gotchas) and `@cf-ai-spa/hono-kit`, and never on `@cloudflare/tanstack-ai`, bindings or an app's `Env`: the app builds the adapter and the history store (root `AGENTS.md`, "Package boundary").
+Streaming chat route over TanStack AI, with optional persisted history. Private workspace package (TypeScript source, no build step). It depends on `@tanstack/ai` 1.x and `@cf-ai-spa/hono-kit`, and never on `@tanstack/ai-cloudflare`, bindings or an app's `Env`: the app builds the adapter and the history store (root `AGENTS.md`, "Package boundary").
 
 ## Exports
 
@@ -20,7 +20,7 @@ export const aiRoutes = createChatRoutes<Env, typeof ChatRequestSchema>({
   requestSchema: ChatRequestSchema,
   systemPrompt: CHAT_SYSTEM_PROMPT,
   maxContextChars: MAX_CONTEXT_CHARS,
-  adapter: (c, model) => createWorkersAiChat(model ?? DEFAULT_MODEL, { binding: c.env.AI.gateway(c.env.AI_GATEWAY_ID), ... }),
+  adapter: (c, model) => createCloudflareText(model ?? DEFAULT_MODEL, { binding: c.env.AI, gateway: { id: c.env.AI_GATEWAY_ID, ... } }),
   history: (c, id) => { const stub = c.env.CONVERSATION.getByName(...); return { list: () => stub.list(), append: (t) => stub.append(t) }; },
 });
 // index.ts: .route("/api/ai", aiRoutes)  — mounted after the auth middleware, so AppType keeps its types

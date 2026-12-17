@@ -18,12 +18,12 @@ Without `run_worker_first`, ALL non-file requests (including `/api/*`) return th
 ### AI Integration
 
 - **Model**: `@cf/moonshotai/kimi-k2.7-code` (1T MoE, 262k context, code-optimized)
-- **Adapter**: `@cloudflare/tanstack-ai` creates a TanStack AI adapter from the `env.AI` binding
+- **Adapter**: `@tanstack/ai-cloudflare` (`createCloudflareText`) creates a TanStack AI adapter from the `env.AI` binding
 - **Gateway**: AI Gateway configured via `gateway: "default"` for rate limiting, caching, and observability
 - **Message model**: TanStack AI uses `ModelMessage` with roles `"user" | "assistant" | "tool"` only. System prompts go in a separate `systemPrompts` string array, NOT as messages
-- **Streaming**: `chat()` returns a stream, `toHttpResponse()` converts it. On the client, `useChat({ connection: fetchHttpStream("/api/ai/chat") })`
+- **Streaming**: `chat()` returns a stream, `toHttpResponse()` converts it. On the client, `useChat({ connection: fetchHttpStream("/api/ai/chat"), threadId })`. `threadId` is required on `useChat` and `chat()` since 1.0: the conversation id, or a fresh UUID for a one-off request
 - **Text parts**: `TextPart` has `.content` (not `.text`)
-- **Gateway routing**: chat and the agent Workflow use `binding: env.AI.gateway(env.AI_GATEWAY_ID)` with `metadata: { userId }` so AI Gateway spend limits can scope per user. Locally `.dev.vars` sets `AI_GATEWAY_ID=default`
+- **Gateway routing**: chat and the agent Workflow use `binding: env.AI` with `gateway: { id: env.AI_GATEWAY_ID, metadata: { userId, ... }, skipCache: true }` (and an `x-session-affinity` header) so AI Gateway spend limits can scope per user. Locally `.dev.vars` sets `AI_GATEWAY_ID=default`
 - **Model allowlist**: `ALLOWED_MODELS` / `DEFAULT_MODEL` in `packages/shared/src/schemas/chat.ts`. Never accept arbitrary model strings from clients
 - **System prompts are server-owned**: `CHAT_SYSTEM_PROMPT` stays in the app (`routes/ai.ts`) and is passed to `createChatRoutes()` from `@cf-ai-spa/ai-chat` (`packages/ai-chat/AGENTS.md`), which owns the route, never the prompt. `ChatRequestSchema` rejects client `"system"` messages and drops the other AG-UI wire roles the client echoes back (`reasoning`, `tool`, `activity`)
 - **Cost caps**: `MAX_MESSAGE_CHARS` / `MAX_WIRE_MESSAGES` / `MAX_CONTEXT_CHARS` in `chat.ts`. The rate limiter counts requests, not tokens; `fitToBudget()` (`packages/ai-chat/src/context.ts`) trims history to `MAX_CONTEXT_CHARS` as a sliding window
@@ -102,7 +102,7 @@ Auth uses Better Auth, running in the Worker (wiring in `apps/api/AGENTS.md`). T
 - **DO migrations are append-only**: add a new `tag` to `migrations` (both envs) for class changes; such releases must use `wrangler deploy`, not `versions upload`
 - **Vitest workspace**: Don't add a `vitest.workspace.ts` — the Cloudflare plugin's `cloudflare:test` module isn't found when orchestrated via workspace mode. Use `pnpm -r run test` instead
 - **Vitest 5**: on vitest 5.1 with `@cloudflare/vitest-plugin` 1.10 (peer `^4.1 || ^5`). The plugin builds container images before tests unless `dev.enable_containers` is false in `wrangler.jsonc` (it is), so tests don't need Docker
-- **TanStack AI pins**: stay on `@tanstack/ai` 0.65 and `@tanstack/ai-react` 0.30. `@cloudflare/tanstack-ai` 0.2.1 peers `@tanstack/ai` `<1.0.0`, and on 0.71 its Workers AI adapter fails typecheck (`TS2375`, `AnyTextAdapter` vs `exactOptionalPropertyTypes`) at `routes/ai.ts` and `workflows/agent-task.ts`. Bump once a newer adapter release fixes that; `replyText()` in `agent-task.ts` already handles the 0.71 `ChatResult` return from `chat({ stream: false })`. `pnpm peers check` warns about the 0.65 pin; that is expected
+- **Adapter peer warning**: `@tanstack/ai-cloudflare` 1.4 peers `@cloudflare/workers-types` `^4`, the repo is on v5. Typecheck passes, so `pnpm peers check` warning about it is expected; drop this note once the adapter widens the range
 - **Rate limits**: Better Auth's built-in limiter is disabled (its in-memory store is per isolate on Workers). New credential- or email-sending auth endpoints must be added to the `AUTH_RATE_LIMITER` path list in `index.ts`
 - **Security overrides**: `pnpm-workspace.yaml` `overrides` patch vulnerable transitive deps (katex, shell-quote, sharp). Remove each once its parent ships a fixed range; CI runs `pnpm audit --prod --audit-level high`
 - **Node**: `.node-version` (24) is used by CI; `engines` requires >=24 and `engineStrict` makes `pnpm install` fail on older Node

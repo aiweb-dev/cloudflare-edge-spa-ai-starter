@@ -250,11 +250,11 @@ Both the API and SPA are served from a single Cloudflare Worker. The `run_worker
 
 ### AI Integration
 
-The chat endpoint at `/api/ai/chat` uses TanStack AI with the `@cloudflare/tanstack-ai` adapter:
+The chat endpoint at `/api/ai/chat` uses TanStack AI with the `@tanstack/ai-cloudflare` adapter:
 
 1. Client sends messages via `useChat` hook with `fetchHttpStream`
 2. Worker validates with Zod schemas from `@cf-ai-spa/shared`
-3. `createWorkersAiChat` creates an adapter bound to `env.AI`
+3. `createCloudflareText` creates an adapter bound to `env.AI`
 4. AI Gateway (`gateway: "default"`) handles caching and rate limiting
 5. Response streams back via `toHttpResponse`
 

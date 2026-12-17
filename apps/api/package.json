@@ -12,9 +12,9 @@
     "@cf-ai-spa/auth": "workspace:*",
     "@cf-ai-spa/hono-kit": "workspace:*",
     "@cf-ai-spa/shared": "workspace:*",
-    "@cloudflare/tanstack-ai": "^0.2.1",
     "@hono/zod-validator": "^0.9.1",
-    "@tanstack/ai": "^0.65.1",
+    "@tanstack/ai": "^1.15.0",
+    "@tanstack/ai-cloudflare": "^1.4.0",
     "better-auth": "1.7.29",
     "hono": "^5.0.3",
     "zod": "^4.6.7"
