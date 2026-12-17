@@ -315,48 +315,39 @@ async function removeFromRepo(...ids: string[]): Promise<Plan> {
   return plan;
 }
 
-function parseJsonc(text: string): Record<string, unknown> {
-  return JSON.parse(
-    text
-      .split("\n")
-      .filter((line) => !line.trim().startsWith("//"))
-      .join("\n"),
-  ) as Record<string, unknown>;
-}
+const CONFIG = "apps/api/cloudflare.config.ts";
 
-test("removing the sandbox leaves no CodeSandbox class, container or Durable Object binding", async () => {
+test("removing the sandbox leaves no CodeSandbox class, container or Docker setting", async () => {
   const plan = await removeFromRepo("sandbox");
-  const text = (await plan.read("wrangler.jsonc")) ?? "";
-  assert.doesNotMatch(text, /CodeSandbox|SANDBOX|containers/);
-  const config = parseJsonc(text) as {
-    migrations: { new_sqlite_classes: string[] }[];
-    env: { staging: { migrations: { new_sqlite_classes: string[] }[] } };
-  };
-  assert.deepEqual(config.migrations[0]?.new_sqlite_classes, ["Conversation"]);
-  assert.deepEqual(config.env.staging.migrations[0]?.new_sqlite_classes, ["Conversation"]);
+  const config = (await plan.read(CONFIG)) ?? "";
+  assert.doesNotMatch(config, /CodeSandbox|sandbox|defineContainer|containers/);
+  assert.match(config, /Conversation: exports\.durableObject/);
+  assert.match(config, /import \{ bindings, defineConfig, exports \} from "cf\/config";/);
+  assert.doesNotMatch((await plan.read("apps/api/src/env.ts")) ?? "", /CodeSandbox/);
+  assert.doesNotMatch((await plan.read("apps/api/wrangler.config.ts")) ?? "", /Containers/);
+  assert.doesNotMatch((await plan.read("apps/api/vitest.config.ts")) ?? "", /containers/);
 });
 
 test("removing agent tasks alone keeps the sandbox and drops only the Workflow", async () => {
   const plan = await removeFromRepo("agent-tasks");
-  const text = (await plan.read("wrangler.jsonc")) ?? "";
-  assert.doesNotMatch(text, /AgentTaskWorkflow|AGENT_TASK|"workflows"/);
-  assert.match(text, /CodeSandbox/);
+  const config = (await plan.read(CONFIG)) ?? "";
+  assert.doesNotMatch(config, /AgentTaskWorkflow|AGENT_TASK|agentTask|workflow/);
+  assert.match(config, /CodeSandbox/);
   assert.equal(await plan.exists("apps/api/src/routes/sandbox.ts"), true);
   assert.equal(await plan.exists("apps/api/src/routes/tasks.ts"), false);
 });
 
-test("removing email drops the binding and the sender variable in every block", async () => {
-  const text = (await (await removeFromRepo("email")).read("wrangler.jsonc")) ?? "";
-  assert.doesNotMatch(text, /send_email|EMAIL_FROM/);
-  parseJsonc(text);
+test("removing email drops the binding and the sender variable", async () => {
+  const config = (await (await removeFromRepo("email")).read(CONFIG)) ?? "";
+  assert.doesNotMatch(config, /sendEmail|EMAIL_FROM/);
 });
 
-test("removing social login touches no Wrangler binding and leaves the capability response typed", async () => {
+test("removing social login touches no binding and leaves the capability response typed", async () => {
   const plan = await removeFromRepo("social-login");
   const auth = (await plan.read("apps/api/src/lib/auth.ts")) ?? "";
   assert.doesNotMatch(auth, /GITHUB_CLIENT|GOOGLE_CLIENT/);
   assert.match(auth, /export type SocialProviderId/);
-  assert.doesNotMatch((await plan.read(".dev.vars.example")) ?? "", /CLIENT_ID/);
+  assert.doesNotMatch((await plan.read("apps/api/.dev.vars.example")) ?? "", /GITHUB_|GOOGLE_/);
 });
 
 test("no marker comment survives a removal, whichever features are kept", async () => {

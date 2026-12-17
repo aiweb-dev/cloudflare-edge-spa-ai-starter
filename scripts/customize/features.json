@@ -24,10 +24,6 @@
           "pattern": "^export \\{ CodeSandbox \\}"
         },
         {
-          "file": "apps/api/src/env.ts",
-          "pattern": "^import type \\{ CodeSandbox \\}"
-        },
-        {
           "file": "packages/shared/src/schemas/index.ts",
           "pattern": "^export \\{ SandboxExecRequestSchema \\}"
         },
@@ -69,10 +65,16 @@
         },
         {
           "file": "docs/go-live.md",
-          "pattern": "^\\| `wrangler dev` fails with a Docker CLI error \\|"
+          "pattern": "^\\| `cf dev` fails with a Docker CLI error \\|"
         }
       ],
-      "replacements": []
+      "replacements": [
+        {
+          "file": "apps/api/cloudflare.config.ts",
+          "pattern": "defineConfig, defineContainer, exports",
+          "replacement": "defineConfig, exports"
+        }
+      ]
     },
     "agent-tasks": {
       "title": "Agent tasks",

@@ -36,6 +36,7 @@ const SKIPPED = new Set([
   ".git",
   "dist",
   ".wrangler",
+  ".cloudflare",
   "coverage",
   ".playwright-mcp",
   ".dev.vars",

@@ -40,15 +40,15 @@ test("names are validated against every place they are used", () => {
   assert.equal(validateName("x".repeat(MAX_NAME_LENGTH)), undefined);
 });
 
-test("the maximum name length keeps the longest derived name in wrangler.jsonc within the limit", async () => {
-  const wrangler = await readFile(join(REPO_ROOT, "wrangler.jsonc"), "utf8");
+test("the maximum name length keeps the longest derived name in cloudflare.config.ts within the limit", async () => {
+  const config = await readFile(join(REPO_ROOT, "apps/api/cloudflare.config.ts"), "utf8");
   let longestExtra = 0;
-  for (const [, value] of wrangler.matchAll(/"([^"\n]*cf-ai-spa[^"\n]*)"/g)) {
+  for (const [, value] of config.matchAll(/"([^"\n]*cf-ai-spa[^"\n]*)"/g)) {
     // Hostnames (preview patterns) are not resource names: Cloudflare truncates preview aliases.
     if (!value || value.includes(".")) continue;
     longestExtra = Math.max(longestExtra, value.length - TEMPLATE.name.length);
   }
-  assert.ok(longestExtra > 0, "expected derived names in wrangler.jsonc");
+  assert.ok(longestExtra > 0, "expected derived names in cloudflare.config.ts");
   assert.ok(
     MAX_NAME_LENGTH + longestExtra <= MAX_DERIVED_NAME_LENGTH,
     `a ${MAX_NAME_LENGTH}-character name plus ${longestExtra} characters of suffix exceeds ${MAX_DERIVED_NAME_LENGTH}`,

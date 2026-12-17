@@ -16,6 +16,10 @@ const FORBIDDEN: [RegExp, string][] = [
     "a wrangler command that needs an account",
   ],
   [/\.wrangler\/config|Library\/Preferences\/\.wrangler/, "wrangler's credential store"],
+  [
+    /\bcf(?:\s+|["',\s]+)(?:auth|deploy|previews|workers\s+secrets|d1\s+create|kv\s+namespaces\s+create|r2\s+buckets\s+create)\b/,
+    "a cf command that needs an account",
+  ],
 ];
 
 async function sources(dir: string): Promise<string[]> {

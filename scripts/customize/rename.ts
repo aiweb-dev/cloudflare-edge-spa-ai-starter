@@ -2,7 +2,7 @@ import type { Plan } from "./plan.ts";
 import { TEMPLATE } from "./template.ts";
 
 // Every derived resource name (Worker, Workflow, container, bucket, database) is a DNS-label-like
-// identifier of at most 63 characters. The longest one in wrangler.jsonc is
+// identifier of at most 63 characters. The longest one in apps/api/cloudflare.config.ts is
 // `<name>-staging-agent-task`, which adds 19 characters to the project name; a test checks this
 // against the real file so the constant cannot go stale.
 export const MAX_DERIVED_NAME_LENGTH = 63;

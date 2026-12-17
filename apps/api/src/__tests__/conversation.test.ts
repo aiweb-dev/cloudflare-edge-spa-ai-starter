@@ -1,6 +1,5 @@
-import { env } from "cloudflare:workers";
+import { exports } from "cloudflare:workers";
 import { describe, expect, it, vi } from "vitest";
-import type { Env } from "../env.js";
 import { signUpAndGetCookie } from "./setup/session.js";
 
 vi.mock("@tanstack/ai", (orig) => import("./setup/mock-ai.js").then((m) => m.mockTanstackAi(orig)));
@@ -8,11 +7,9 @@ vi.mock("@tanstack/ai", (orig) => import("./setup/mock-ai.js").then((m) => m.moc
 vi.resetModules();
 const { appFetch } = await import("./setup/app.js");
 
-const bindings = env as unknown as Env["Bindings"];
-
 describe("Conversation Durable Object", () => {
   it("appends and lists messages in order, and clears", async () => {
-    const stub = bindings.CONVERSATION.getByName(`test:${crypto.randomUUID()}`);
+    const stub = exports.Conversation.getByName(`test:${crypto.randomUUID()}`);
     await stub.append([
       { role: "user", content: "hi" },
       { role: "assistant", content: "hello" },

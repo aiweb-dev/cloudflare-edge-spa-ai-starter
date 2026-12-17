@@ -7,7 +7,7 @@ Defines everyday local development behaviour beyond first-run setup: which servi
 ## Requirements
 
 ### Requirement: Workers AI is explicitly remote
-Every Wrangler environment that declares the Workers AI binding (production, staging and staging previews) SHALL declare it as remote, so local chat visibly uses real Workers AI. Tests SHALL NOT open a remote connection.
+The Workers AI binding in `apps/api/cloudflare.config.ts`, shared by every mode (production, staging and previews), SHALL be declared remote for local dev (`dev: { remote: true }`), so local chat visibly uses real Workers AI. Tests SHALL NOT open a remote connection.
 
 #### Scenario: Dev server start
 - **WHEN** the local dev server starts with a Cloudflare login present

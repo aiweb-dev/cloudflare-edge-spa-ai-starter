@@ -34,9 +34,9 @@ description: Add a new Hono API route to the Worker backend
    - If it checks credentials or sends email, add its path to the `AUTH_RATE_LIMITER` list;
      if it spends AI/compute, apply `rateLimit("AI_RATE_LIMITER", byUserId)` on that handler
 
-4. If the route uses Cloudflare bindings not yet in `Env`, add them to `wrangler.jsonc`
-   (top level, `env.staging` and `env.staging.previews`) AND `apps/api/src/env.ts` —
-   typecheck fails at `BindingsMatchWrangler` if they drift
+4. If the route uses Cloudflare bindings not yet in `Env`, add them to `apps/api/cloudflare.config.ts`
+   (the `env` object, with per-stage values in the `Stage` records) AND `apps/api/src/env.ts` —
+   typecheck fails in `apps/api/config.check.ts` if they drift
 
 5. Call it from the SPA through the typed client: `api.my.endpoint.$get()` from
    `apps/web/src/lib/api.ts` (types come from `AppType`; use `InferResponseType` for types)

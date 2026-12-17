@@ -59,11 +59,11 @@
       "!**/dist",
       "!**/*.gen.ts",
       "!**/.wrangler",
+      "!**/.cloudflare",
       "!**/coverage",
       "!pnpm-lock.yaml",
       "!**/.claude",
-      "!**/.playwright-mcp",
-      "!**/worker-configuration.d.ts"
+      "!**/.playwright-mcp"
     ]
   }
 }

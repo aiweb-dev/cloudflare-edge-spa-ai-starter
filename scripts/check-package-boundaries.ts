@@ -8,7 +8,7 @@ const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 // packages, not the other way round. Biome's `noRestrictedImports` override for `packages/**`
 // catches this in editors; this check also covers `package.json` and relative paths.
 const SOURCE_FILE = /\.(?:[cm]?[jt]sx?)$/;
-const SKIPPED_DIRS = new Set(["node_modules", "dist", ".wrangler", "coverage"]);
+const SKIPPED_DIRS = new Set(["node_modules", "dist", ".wrangler", ".cloudflare", "coverage"]);
 const DEP_FIELDS = ["dependencies", "devDependencies", "peerDependencies", "optionalDependencies"];
 // `import x from "s"`, `export … from "s"`, `import "s"`, `import("s")`, `require("s")`.
 const SPECIFIER = /(?:\bfrom\s*|\bimport\s*\(?\s*|\brequire\s*\(\s*)(["'])([^"'\n]+)\1/g;

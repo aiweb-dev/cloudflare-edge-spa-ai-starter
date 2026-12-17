@@ -5,7 +5,7 @@
 ## Checklist
 
 - [ ] `pnpm lint`, `pnpm typecheck` and `pnpm test` pass.
-- [ ] A new binding or variable is in **all three** `wrangler.jsonc` blocks (top level, `env.staging`, `env.staging.previews`) and in `apps/api/src/env.ts`.
+- [ ] A new binding or variable is in `apps/api/cloudflare.config.ts` (with per-stage values in both `Stage` records) and in `apps/api/src/env.ts`.
 - [ ] A new migration is a new numbered file; no applied migration was edited.
 <!-- @feature:template:begin -->
 - [ ] Code for an optional feature (`sandbox`, `agent-tasks`, `email`, `social-login`) is still removable: markers or manifest patterns cover it (see `CONTRIBUTING.md`, and `scripts/customize/features.test.ts` for the marker checks).

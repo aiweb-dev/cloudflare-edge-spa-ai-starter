@@ -3,6 +3,7 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import { parseEnvFile } from "./env-file.ts";
+import { DEV_VARS } from "./worker-config.ts";
 
 /** Local-only credentials. The seed command refuses to send them anywhere but loopback. */
 export const DEV_USER = {
@@ -28,14 +29,14 @@ const LOOPBACK_HOSTS = new Set(["localhost", "127.0.0.1", "[::1]"]);
  * only ever talks to a loopback origin.
  */
 export async function seed(options: SeedOptions, deps: SeedDeps): Promise<number> {
-  const envText = await readFile(join(options.root, ".dev.vars"), "utf8").catch(() => undefined);
+  const envText = await readFile(join(options.root, DEV_VARS), "utf8").catch(() => undefined);
   if (envText === undefined) {
-    deps.say("Cannot seed: .dev.vars is missing. Run pnpm local:setup first.");
+    deps.say(`Cannot seed: ${DEV_VARS} is missing. Run pnpm local:setup first.`);
     return 1;
   }
   const origin = parseEnvFile(envText).get("BETTER_AUTH_URL");
   if (!origin) {
-    deps.say("Cannot seed: BETTER_AUTH_URL is not set in .dev.vars.");
+    deps.say(`Cannot seed: BETTER_AUTH_URL is not set in ${DEV_VARS}.`);
     return 1;
   }
 

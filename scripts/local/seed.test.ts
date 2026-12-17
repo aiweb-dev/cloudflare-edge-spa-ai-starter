@@ -10,7 +10,7 @@ afterEach(async () => {
 
 async function project(url: string | undefined): Promise<string> {
   const files: Record<string, string> =
-    url === undefined ? {} : { ".dev.vars": `BETTER_AUTH_URL=${url}\n` };
+    url === undefined ? {} : { "apps/api/.dev.vars": `BETTER_AUTH_URL=${url}\n` };
   const root = await makeProject(files);
   roots.push(root);
   return root;
@@ -70,11 +70,11 @@ test("an unreachable server exits non-zero and says to start pnpm dev", async ()
 });
 
 test("a non-loopback origin is refused before any request is sent", async () => {
-  const root = await project("https://cf-ai-spa.example.workers.dev");
+  const root = await project("https://my-app.example.workers.dev");
   const { result, sent, said } = run(root, () => new Response("{}"));
   assert.equal(await result, 1);
   assert.deepEqual(sent, []);
-  assert.ok(said.some((s) => s.includes("https://cf-ai-spa.example.workers.dev")));
+  assert.ok(said.some((s) => s.includes("https://my-app.example.workers.dev")));
 });
 
 test("loopback IP origins are allowed", async () => {

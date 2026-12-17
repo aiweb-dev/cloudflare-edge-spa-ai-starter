@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { afterEach, test } from "node:test";
 import { type CheckResult, exitCode, formatResults, runDoctor } from "./doctor.ts";
-import { EXAMPLE, fakeRunner, makeProject, removeProject } from "./test-utils.ts";
+import { CF_CONFIG, EXAMPLE, fakeRunner, makeProject, removeProject } from "./test-utils.ts";
 
 const roots: string[] = [];
 afterEach(async () => {
@@ -19,9 +19,10 @@ const GOOD_ENV = [
 async function project(overrides: Record<string, string | null> = {}): Promise<string> {
   const files: Record<string, string> = {
     "package.json": PACKAGE,
-    ".dev.vars.example": EXAMPLE,
-    ".dev.vars": GOOD_ENV,
-    "node_modules/.bin/wrangler": "",
+    "apps/api/.dev.vars.example": EXAMPLE,
+    "apps/api/.dev.vars": GOOD_ENV,
+    "apps/api/cloudflare.config.ts": CF_CONFIG,
+    "apps/api/node_modules/.bin/cf": "",
     "apps/web/dist/.keep": "",
   };
   for (const [name, content] of Object.entries(overrides)) {
@@ -35,7 +36,7 @@ async function project(overrides: Record<string, string | null> = {}): Promise<s
 
 const healthy = {
   "pnpm --version": { stdout: "12.6.0\n" },
-  "pnpm exec wrangler d1 migrations list": { stdout: "✅ No migrations to apply!" },
+  "pnpm exec cf d1 migrations list": { stdout: "[]\n" },
 };
 
 const find = (results: CheckResult[], name: RegExp): CheckResult => {
@@ -70,7 +71,7 @@ test("an unsupported Node fails with the version it needs", async () => {
 
 test("a placeholder auth secret fails and says how to fix it", async () => {
   const root = await project({
-    ".dev.vars": GOOD_ENV.replace(
+    "apps/api/.dev.vars": GOOD_ENV.replace(
       /BETTER_AUTH_SECRET=.*/,
       "BETTER_AUTH_SECRET=replace-with-a-random-32-byte-secret",
     ),
@@ -86,7 +87,7 @@ test("a placeholder auth secret fails and says how to fix it", async () => {
 });
 
 test("a missing .dev.vars points at local:setup", async () => {
-  const root = await project({ ".dev.vars": null });
+  const root = await project({ "apps/api/.dev.vars": null });
   const { run } = fakeRunner(healthy);
   const results = await runDoctor(
     { root, docker: false, account: false },
@@ -97,7 +98,7 @@ test("a missing .dev.vars points at local:setup", async () => {
 
 test("missing keys are named", async () => {
   const root = await project({
-    ".dev.vars": `ENVIRONMENT=development\nBETTER_AUTH_SECRET=${"k".repeat(44)}`,
+    "apps/api/.dev.vars": `ENVIRONMENT=development\nBETTER_AUTH_SECRET=${"k".repeat(44)}`,
   });
   const { run } = fakeRunner(healthy);
   const results = await runDoctor(
@@ -111,7 +112,7 @@ test("pending migrations fail the database check", async () => {
   const root = await project();
   const { run } = fakeRunner({
     ...healthy,
-    "pnpm exec wrangler d1 migrations list": { stdout: "Migrations to be applied:" },
+    "pnpm exec cf d1 migrations list": { stdout: '[{ "Name": "0001_better_auth.sql" }]\n' },
   });
   const results = await runDoctor(
     { root, docker: false, account: false },
@@ -123,7 +124,7 @@ test("pending migrations fail the database check", async () => {
 });
 
 test("without installed dependencies the database check is skipped, not failed", async () => {
-  const root = await project({ "node_modules/.bin/wrangler": null });
+  const root = await project({ "apps/api/node_modules/.bin/cf": null });
   const { run, calls } = fakeRunner(healthy);
   const results = await runDoctor(
     { root, docker: false, account: false },
@@ -161,7 +162,9 @@ test("no Cloudflare login is never a problem by default, and only a warning when
   const root = await project();
   const { run, calls } = fakeRunner({
     ...healthy,
-    "pnpm exec wrangler whoami": { code: 1, stdout: "You are not authenticated" },
+    "pnpm exec cf auth whoami": {
+      stdout: '{ "authenticated": false, "error": "Not logged in" }\n',
+    },
   });
 
   const quiet = await runDoctor(
@@ -169,7 +172,7 @@ test("no Cloudflare login is never a problem by default, and only a warning when
     { run, nodeVersion: "24.13.1" },
   );
   assert.ok(!quiet.some((r) => /Cloudflare/.test(r.name)), "the login is not mentioned");
-  assert.ok(!calls.some((c) => c.includes("whoami")), "wrangler whoami is never called");
+  assert.ok(!calls.some((c) => c.includes("whoami")), "cf auth whoami is never called");
   assert.equal(exitCode(quiet), 0);
 
   const asked = await runDoctor(
@@ -193,7 +196,7 @@ test("a missing pnpm is reported with how to install it", async () => {
   assert.match(find(results, /^pnpm$/).fix ?? "", /corepack/);
 });
 
-test("a missing assets directory fails, because wrangler dev will not start without it", async () => {
+test("a missing assets directory fails, because cf dev will not start without it", async () => {
   const root = await project({ "apps/web/dist/.keep": null });
   const { run } = fakeRunner(healthy);
   const results = await runDoctor(

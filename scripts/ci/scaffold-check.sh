@@ -51,6 +51,6 @@ pnpm run build
 echo "::endgroup::"
 
 echo "::group::Validate the Worker bundle (production + staging)"
-pnpm exec wrangler deploy --dry-run --env=""
-pnpm exec wrangler deploy --dry-run --env staging
+pnpm --dir apps/api exec cf deploy --dry-run
+pnpm --dir apps/api exec cf deploy --dry-run --mode staging
 echo "::endgroup::"

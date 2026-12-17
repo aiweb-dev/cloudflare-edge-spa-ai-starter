@@ -6,7 +6,7 @@ This repository is a starter template. Most people use it through `npm create cf
 
 ```bash
 pnpm install
-pnpm local:setup     # .dev.vars with a generated secret, local database
+pnpm local:setup     # apps/api/.dev.vars with a generated secret, local database
 pnpm local:doctor    # explains what is wrong, and how to fix it
 pnpm dev
 ```
@@ -19,7 +19,7 @@ pnpm dev
 
 - Everything a feature touches is either between `@feature:<id>:begin` and `@feature:<id>:end` comment lines, or matched by a `removeLines` or `replacements` entry in `scripts/customize/features.json`.
 - **A marker never goes on or inside an `import` or `export` statement**, because Biome's `organizeImports` reorders those and separates a marker from its partner. Use `removeLines` for them.
-- A binding or variable exists three times in `wrangler.jsonc` (top level, `env.staging`, `env.staging.previews`). Mark all three.
+- A binding or variable exists once in `apps/api/cloudflare.config.ts` (one `env` object for every mode), plus its per-stage values in the `Stage` records. Mark each of them.
 - A new optional feature needs a manifest entry, its markers or patterns, a row in `docs/customizing.md` and a cell in `.github/workflows/scaffold.yml`.
 
 `scripts/customize/features.test.ts` checks the markers (balanced, known, every manifest feature marked), every pattern, and that no marker survives a removal. To reproduce a failing scaffold cell locally:

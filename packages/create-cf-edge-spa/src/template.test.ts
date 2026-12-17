@@ -86,6 +86,7 @@ test("a local template copy skips dependencies, build output and secrets", async
     "apps/web/dist/a.js",
     ".dev.vars",
     ".wrangler/state/x",
+    "apps/api/.cloudflare/state/x",
   ]) {
     await mkdir(dirname(join(from, rel)), { recursive: true });
     await writeFile(join(from, rel), "x");
@@ -93,7 +94,14 @@ test("a local template copy skips dependencies, build output and secrets", async
   await copyLocalTemplate(from, to);
   await access(join(to, "package.json"));
   await access(join(to, "apps/api/src/a.ts"));
-  for (const rel of ["node_modules", ".git", "apps/web/dist", ".dev.vars", ".wrangler"]) {
+  for (const rel of [
+    "node_modules",
+    ".git",
+    "apps/web/dist",
+    ".dev.vars",
+    ".wrangler",
+    "apps/api/.cloudflare",
+  ]) {
     await assert.rejects(access(join(to, rel)), `${rel} must not be copied`);
   }
 });

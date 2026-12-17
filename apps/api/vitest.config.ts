@@ -11,7 +11,11 @@ export default defineConfig(async () => {
   return {
     plugins: [
       cloudflareTest({
-        wrangler: { configPath: resolve(__dirname, "../../wrangler.jsonc") },
+        config: resolve(__dirname, "cloudflare.config.ts"),
+        // @feature:sandbox:begin
+        // Never build container images: tests need no Docker (ctx.container is undefined).
+        containers: false,
+        // @feature:sandbox:end
         // Never reach real Cloudflare services from tests: no AI spend, and CI needs
         // no CLOUDFLARE_API_TOKEN (the `ai` binding would otherwise open a remote proxy).
         remoteBindings: false,

@@ -1,3 +1,4 @@
+import { exports } from "cloudflare:workers";
 import { byUserId, rateLimit, validate } from "@cf-ai-spa/hono-kit";
 import { SandboxExecRequestSchema } from "@cf-ai-spa/shared";
 import { Hono } from "hono";
@@ -10,7 +11,9 @@ export const sandboxRoutes = new Hono<Env>().post(
   validate("json", SandboxExecRequestSchema),
   async (c) => {
     try {
-      const result = await c.env.SANDBOX.getByName(c.var.user.id).run(c.req.valid("json").code);
+      const result = await exports.CodeSandbox.getByName(c.var.user.id).run(
+        c.req.valid("json").code,
+      );
       return c.json(result, 200);
     } catch (err) {
       // Local `pnpm run dev` disables containers (no Docker needed); use `pnpm run dev:containers`.

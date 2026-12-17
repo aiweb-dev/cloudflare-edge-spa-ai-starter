@@ -248,7 +248,10 @@ test("end to end from a local template: a customized, repository-initialized pro
   assert.equal(code, 0, say.join("\n"));
 
   // Customized: renamed, trimmed, reset.
-  assert.match(await readFile(join(target, "wrangler.jsonc"), "utf8"), /"name": "acme-chat"/);
+  assert.match(
+    await readFile(join(target, "apps/api/cloudflare.config.ts"), "utf8"),
+    /worker: "acme-chat",/,
+  );
   assert.equal(
     await exists(join(target, "apps/api/src/routes/sandbox.ts")),
     false,

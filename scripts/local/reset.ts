@@ -5,9 +5,9 @@ import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import { runCommand } from "./command.ts";
 import { type SetupDeps, setup } from "./setup.ts";
+import { STATE_DIR } from "./worker-config.ts";
 
-/** Where wrangler dev and the Vite plugin keep local D1, KV, R2 and Durable Object data. */
-export const STATE_DIR = ".wrangler/state";
+export { STATE_DIR };
 
 export interface ResetOptions {
   root: string;
@@ -25,7 +25,7 @@ async function exists(path: string): Promise<boolean> {
 
 /**
  * Throws away local binding data and rebuilds the schema by running first-run setup again.
- * It never touches `.dev.vars` and never calls Cloudflare. Stop the dev server first: deleting
+ * It never touches `apps/api/.dev.vars` and never calls Cloudflare. Stop the dev server first: deleting
  * state under a running workerd can leave it inconsistent.
  */
 export async function reset(options: ResetOptions, deps: SetupDeps): Promise<number> {

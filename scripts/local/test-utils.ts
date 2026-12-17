@@ -40,3 +40,10 @@ export const EXAMPLE = [
   "# GITHUB_CLIENT_ID=",
   "",
 ].join("\n");
+
+export const D1_ID = "00000000-0000-4000-8000-000000000001";
+/** Enough of apps/api/cloudflare.config.ts for the local scripts to find the D1 id. */
+export const CF_CONFIG = `const production = {\n  d1: { name: "my-app-db", id: "${D1_ID}" },\n};\n`;
+/** Enough of apps/api/wrangler.config.ts for the local scripts to find the assets directory. */
+export const WRANGLER_CONFIG =
+  'export default defineWranglerConfig({\n  assetsDirectory: "../web/dist",\n});\n';

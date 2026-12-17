@@ -54,35 +54,37 @@ pnpm install
 # Approve build scripts (required by pnpm 12)
 pnpm approve-builds
 
-# Create .dev.vars (with a generated auth secret) and apply the local database schema
+# Create apps/api/.dev.vars (with a generated auth secret) and apply the local database schema
 pnpm local:setup
 
-# Login to Cloudflare (needed for Workers AI)
-pnpm exec wrangler login
+# Sign in to Cloudflare with the cf CLI (needed for Workers AI, so `pnpm dev` needs it too)
+pnpm --dir apps/api exec cf auth login
 ```
 
-If something doesn't work, `pnpm local:doctor` checks your Node and pnpm versions, `.dev.vars` and the local database, and prints the command that fixes each problem. Add `--docker` to also check Docker (only needed for `dev:containers`) and `--account` to check your Cloudflare login. `pnpm local:setup` is safe to run again: it never overwrites `.dev.vars`, and it applies only new migrations.
+The Worker is built, run and deployed with Cloudflare's [`cf` CLI](https://developers.cloudflare.com/cf/), configured by `apps/api/cloudflare.config.ts` (the Worker and its bindings) and `apps/api/wrangler.config.ts` (build and dev server settings). `cf` keeps its own login, separate from Wrangler's. It runs from `apps/api`: from the repository root use `pnpm --dir apps/api exec cf …`.
+
+If something doesn't work, `pnpm local:doctor` checks your Node and pnpm versions, `apps/api/.dev.vars` and the local database, and prints the command that fixes each problem. Add `--docker` to also check Docker (only needed for `dev:containers`) and `--account` to check your Cloudflare login. `pnpm local:setup` is safe to run again: it never overwrites `apps/api/.dev.vars`, and it applies only new migrations.
 
 ### Create Cloudflare Resources
 
-The `wrangler.jsonc` has placeholder IDs that need to be replaced. Production (top level) and staging (`env.staging`) each get their own resources:
+`apps/api/cloudflare.config.ts` has placeholder IDs that need to be replaced. Production and staging each get their own resources, set in the `production` and `staging` records at the top of the file. Run these in `apps/api`:
 
 ```bash
 # Production
-pnpm exec wrangler d1 create cf-ai-spa-db                    # → database_id
-pnpm exec wrangler kv namespace create KV                    # → kv_namespaces id
-pnpm exec wrangler r2 bucket create cf-ai-spa-bucket
+pnpm exec cf d1 create --name cf-ai-spa-db                       # → production d1.id
+pnpm exec cf kv namespaces create --title cf-ai-spa-kv           # → production kvId
+pnpm exec cf r2 buckets create --name cf-ai-spa-bucket
 
 # Staging
-pnpm exec wrangler d1 create cf-ai-spa-db-staging            # → env.staging database_id
-pnpm exec wrangler kv namespace create KV --env staging      # → env.staging kv_namespaces id
-pnpm exec wrangler r2 bucket create cf-ai-spa-bucket-staging
+pnpm exec cf d1 create --name cf-ai-spa-db-staging               # → staging d1.id
+pnpm exec cf kv namespaces create --title cf-ai-spa-kv-staging   # → staging kvId
+pnpm exec cf r2 buckets create --name cf-ai-spa-bucket-staging
 ```
 
 ### Development
 
 ```bash
-# Start both frontend (Vite :5173) and backend (Wrangler :8788) — no Docker needed
+# Start both frontend (Vite :5173) and backend (cf dev :8788) — no Docker needed
 pnpm run dev
 ```
 
@@ -103,27 +105,27 @@ Open http://localhost:5173 — the Vite dev server proxies `/api/*` requests to 
 
 Auth is real locally too, with no bypass flag. `pnpm local:setup` already applied the D1 schema, so sign up with email and password at http://localhost:5173/sign-in. After pulling new migrations, run `pnpm local:setup` again.
 
-`.dev.vars` needs `BETTER_AUTH_SECRET` (`openssl rand -base64 32`, generated for you by `pnpm local:setup`) and `BETTER_AUTH_URL=http://localhost:5173`.
+`apps/api/.dev.vars` needs `BETTER_AUTH_SECRET` (`openssl rand -base64 32`, generated for you by `pnpm local:setup`) and `BETTER_AUTH_URL=http://localhost:5173`.
 
-To test social login, create OAuth apps with the callback URLs in `.dev.vars.example` and set the matching `*_CLIENT_ID` / `*_CLIENT_SECRET`. A provider is only enabled when both values are present.
+To test social login, create OAuth apps with the callback URLs in `apps/api/.dev.vars.example` and set the matching `*_CLIENT_ID` / `*_CLIENT_SECRET`. A provider is only enabled when both values are present.
 
 ### Workers AI is real locally
 
-KV, D1, R2 and Durable Objects are simulated on your machine, but Workers AI has no local simulation. The `ai` binding is `remote: true`, so chat and agent tasks in `pnpm dev` call real Workers AI through your AI Gateway. That needs `pnpm exec wrangler login` and is **billed to your Cloudflare account**. Tests never reach it: they run with `remoteBindings: false` and mock the AI binding.
+KV, D1, R2 and Durable Objects are simulated on your machine, but Workers AI has no local simulation. The `AI` binding has `dev: { remote: true }`, so chat and agent tasks in `pnpm dev` call real Workers AI through your AI Gateway. `cf dev` opens that remote connection when it starts, so it needs `cf auth login` first, and AI calls are **billed to your Cloudflare account**. Tests never reach it: they run with `remoteBindings: false` and mock the AI binding.
 
 ### Seed and reset local data
 
 ```bash
 pnpm local:seed                  # with `pnpm dev` running: create dev@example.com / dev-password-123
-pnpm local:reset                 # stop `pnpm dev` first: delete .wrangler/state, then re-run local:setup
+pnpm local:reset                 # stop `pnpm dev` first: delete apps/api/.cloudflare/state, then re-run local:setup
 pnpm local:reset --dry-run       # show what would be removed
 ```
 
-`local:seed` signs up through the real sign-up endpoint, is safe to run again, and refuses to run against anything but `localhost`. `local:reset` never touches `.dev.vars`; you sign up (or seed) again afterwards.
+`local:seed` signs up through the real sign-up endpoint, is safe to run again, and refuses to run against anything but `localhost`. `local:reset` never touches `apps/api/.dev.vars`; you sign up (or seed) again afterwards.
 
 ### Inspect local data
 
-While `pnpm dev` runs, open http://localhost:8788/cdn-cgi/local/explorer to browse and edit local D1, KV, R2, Durable Object and Workflow data, and to read traces and logs. Use port 8788 (Wrangler), not the Vite port. Its machine-readable API is at `/cdn-cgi/local/explorer/api`; Wrangler prints the useful routes when it detects a coding agent. Needs Wrangler 4.118 or later. (Wrangler's `e` and `d` hotkeys don't work under `pnpm dev`, because `concurrently` owns the terminal's input; use the URLs.)
+While `pnpm dev` runs, open http://localhost:8788/cdn-cgi/local/explorer to browse and edit local D1, KV, R2, Durable Object and Workflow data, and to read traces and logs. Use port 8788 (`cf dev`), not the Vite port. Its machine-readable API is at `/cdn-cgi/local/explorer/api`. (The dev server's `e` and `d` hotkeys don't work under `pnpm dev`, because `concurrently` owns the terminal's input; use the URLs.)
 
 ### Debugging
 
@@ -138,6 +140,10 @@ The Worker's inspector listens on port 9229.
 cf-ai-spa/
 ├── apps/
 │   ├── api/                    # Hono backend Worker
+│   │   ├── cloudflare.config.ts# Worker config for every mode (production, staging, previews)
+│   │   ├── wrangler.config.ts  # Build and dev server settings (assets directory, port)
+│   │   ├── config.check.ts     # Typecheck: env.ts matches cloudflare.config.ts
+│   │   ├── .dev.vars           # Local-only secrets (gitignored)
 │   │   ├── migrations/         # D1 migrations (Better Auth schema)
 │   │   └── src/
 │   │       ├── index.ts        # App entry, route mounting, DO/Workflow exports
@@ -159,17 +165,15 @@ cf-ai-spa/
 │   ├── shared/                 # Zod schemas & types (incl. model allowlist)
 │   ├── ui/                     # shadcn/ui components
 │   └── tsconfig/               # Shared TS configs
-├── wrangler.jsonc              # Worker config: production (top level) + env.staging
 ├── biome.json                  # Biome linter/formatter
-├── .mcp.json                   # MCP servers for Claude Code
-└── .dev.vars                   # Local-only secrets (gitignored)
+└── .mcp.json                   # MCP servers for Claude Code
 ```
 
 ## Commands
 
 | Command | Description |
 |---------|-------------|
-| `pnpm run dev` | Start dev servers (Vite + Wrangler) |
+| `pnpm run dev` | Start dev servers (Vite + `cf dev`) |
 | `pnpm run dev:containers` | Same, with the sandbox container (needs Docker) |
 | `pnpm local:seed` | Create the local dev user (dev server must be running) |
 | `pnpm local:reset` | Delete local data and re-apply migrations (stop the dev server first) |
@@ -192,23 +196,19 @@ cf-ai-spa/
 These can't live in the repo. Do each for **production** and **staging**:
 
 1. **Workers Paid plan.** Required for Containers (the code sandbox).
-1. **Create resources and replace the `YOUR_*` IDs** in `wrangler.jsonc` (see [Create Cloudflare Resources](#create-cloudflare-resources)).
+1. **Create resources and replace the placeholder IDs** in `apps/api/cloudflare.config.ts` (see [Create Cloudflare Resources](#create-cloudflare-resources)).
 1. **Create the AI Gateways** `cf-ai-spa-production` and `cf-ai-spa-staging` (dashboard → AI → AI Gateway). Without them, chat fails with `Please configure AI Gateway`. On each gateway:
    - Add **spend limits**, scoped per user with the `userId` metadata dimension that every request sends.
    - Add a total daily cap.
    - Turn caching off.
 1. **Set the auth secrets**: `BETTER_AUTH_SECRET` and `BETTER_AUTH_URL` (see [Auth Model](#auth-model)).
-1. **Email (optional, recommended).** Run `wrangler email sending enable <your-domain>`, then set `EMAIL_FROM` in `vars`. This turns on email verification and password reset.
+1. **Email (optional, recommended).** Onboard your domain to Email Service (see [`docs/go-live.md`](docs/go-live.md)), then set `EMAIL_FROM` in `cloudflare.config.ts`. This turns on email verification and password reset.
 1. **Sign-up policy.** `AUTH_ALLOWED_EMAIL_DOMAINS` is empty, so **sign-up is open to anyone**. Set it to restrict sign-up to specific domains.
-1. **Rate limits.** `namespace_id`s `1001`/`1002` (production), `2001`/`2002` (staging) and `3001`/`3002` (previews) must not collide with other Workers in the account.
+1. **Rate limits.** Namespaces `1001`/`1002` (production), `2001`/`2002` (staging) and `3001`/`3002` (previews) must not collide with other Workers in the account.
 8. **PR previews** (staging Worker only):
-   - Replace `YOUR_SUBDOMAIN` in `env.staging.previews.vars.BETTER_AUTH_ALLOWED_HOSTS` with your workers.dev subdomain.
-   - Set the preview base secrets once:
-     ```bash
-     pnpm exec wrangler preview base-config secret put BETTER_AUTH_SECRET --env staging
-     pnpm exec wrangler preview base-config secret put BETTER_AUTH_URL --env staging   # the staging URL (fallback)
-     ```
-   - Previews inherit nothing from staging, so `env.staging.previews` repeats every binding, pointed at staging resources.
+   - Replace `YOUR_SUBDOMAIN` in `BETTER_AUTH_ALLOWED_HOSTS` (`cloudflare.config.ts`) with your workers.dev subdomain.
+   - Preview secrets come from `apps/api/preview-secrets.env`, which holds no values: set `PREVIEW_BETTER_AUTH_SECRET` and `PREVIEW_BETTER_AUTH_URL` (the staging URL, the fallback base URL) as build variables of the staging Worker's Workers Builds.
+   - Previews use the staging config (`isPreview` in `cloudflare.config.ts`): staging D1 / KV / R2, their own rate limiter namespaces and Durable Objects. Previews don't support Durable Object-managed containers, so the code sandbox answers 503 there.
    - Email/password sign-in works on previews.
    - Social login doesn't work on previews, because OAuth callback URLs must be registered per hostname.
 
@@ -216,19 +216,19 @@ These can't live in the repo. Do each for **production** and **staging**:
 
 | Environment | Worker | Resources | `ENVIRONMENT` var |
 |---|---|---|---|
-| Local | `wrangler dev` | Local miniflare simulation (except Workers AI: real and billed) | `development` (from `.dev.vars`) |
+| Local | `cf dev` | Local miniflare simulation (except Workers AI: real and billed) | `development` (from `apps/api/.dev.vars`) |
 | Staging | `cf-ai-spa-staging` | `*-staging` D1 / KV / R2 | `staging` |
 | Production | `cf-ai-spa` | Top-level D1 / KV / R2 | `production` |
 
 `GET /api/health` returns the `environment`, so you can confirm which deployment you're hitting.
 
-Bindings and vars are **non-inheritable** in Wrangler: anything added at the top level of `wrangler.jsonc` must also be added under `env.staging`, or the staging Worker deploys without it. Run `pnpm exec wrangler deploy --dry-run --env staging` to check the binding list.
+`apps/api/cloudflare.config.ts` builds every environment from one function: no `--mode` is production, `--mode staging` is staging, and anything else is an error. A binding is declared once; per-environment values live in the `production` and `staging` records. Run `pnpm --dir apps/api exec cf deploy --dry-run --mode staging` to check the binding list.
 
 ### Manual
 
 ```bash
-pnpm run deploy           # production (wrangler deploy --env="")
-pnpm run deploy:staging   # staging    (wrangler deploy --env staging)
+pnpm run deploy           # production (cf deploy)
+pnpm run deploy:staging   # staging    (cf deploy --mode staging)
 ```
 
 ### CI/CD (Workers Builds)
@@ -242,14 +242,14 @@ Deploys run through [Workers Builds](https://developers.cloudflare.com/workers/c
 |---|---|---|
 | Branch | `main` | `production` |
 | Build command | `pnpm run build` | `pnpm run build` |
-| Deploy command | `npx wrangler d1 migrations apply DB --remote --env staging && npx wrangler deploy --env staging` | `npx wrangler d1 migrations apply DB --remote --env="" && npx wrangler deploy --env=""` |
-| Preview builds | On: `npx wrangler preview --env staging` | Off |
+| Deploy command | `cd apps/api && pnpm exec cf d1 migrations apply <STAGING_D1_ID> && pnpm exec cf deploy --mode staging` | `cd apps/api && pnpm exec cf d1 migrations apply <D1_ID> && pnpm exec cf deploy` |
+| Preview builds | On: `cd apps/api && pnpm exec cf previews deploy --mode staging --secrets-file preview-secrets.env` | Off |
 
-Durable Object class changes (new, renamed or deleted classes in `migrations`) must ship with `wrangler deploy`, which is what both deploy commands use. Never switch production to `wrangler versions upload` for a release that changes DO classes.
+`cf d1 migrations apply` takes the database id (from `cloudflare.config.ts`) and applies to the remote database by default. Durable Object class changes (new, renamed or deleted classes in `worker.exports`) must ship with `cf deploy`, which is what both deploy commands use. Never switch production to a version upload for a release that changes DO classes.
 
 Merges to `main` deploy to staging. Promote to production by fast-forwarding the `production` branch to a tested commit. PR previews use **staging** resources, so they never touch production data.
 
-GitHub Actions (`.github/workflows/ci.yml`) runs lint, typecheck, tests, build, and a `wrangler deploy --dry-run` for both environments on PRs and pushes to `main`. It never deploys. Make it a required status check in branch protection.
+GitHub Actions (`.github/workflows/ci.yml`) runs lint, typecheck, tests, build, and a `cf deploy --dry-run` for both environments on PRs and pushes to `main`. It never deploys. Make it a required status check in branch protection.
 
 ## Architecture Notes
 
@@ -258,7 +258,7 @@ GitHub Actions (`.github/workflows/ci.yml`) runs lint, typecheck, tests, build, 
 The app follows an **edge-hosted, client-side-rendered (CSR) SPA with a colocated serverless Backend-for-Frontend (BFF)** pattern:
 
 - **Edge-hosted**: The Vite build output (`apps/web/dist`) is served as static assets from Cloudflare's global network, so the HTML/JS/CSS shell comes from a location close to the user rather than from an origin server.
-- **CSR SPA**: The server never renders React. Every non-file, non-API request falls back to `index.html` (`not_found_handling: "single-page-application"`), and TanStack Router handles routing in the browser.
+- **CSR SPA**: The server never renders React. Every non-file, non-API request falls back to `index.html` (`notFoundHandling: "single-page-application"`), and TanStack Router handles routing in the browser.
 - **Colocated**: The Hono API (`apps/api`) ships in the same Worker and the same deployment as the SPA. Both share one origin, so there's no CORS setup, the auth session cookie is first-party, and the frontend and backend always deploy at matching versions.
 - **Serverless BFF**: The Worker is a thin backend built for this one frontend rather than a general-purpose API. It holds the bindings and secrets (Workers AI, D1, KV, R2), validates requests with the shared Zod schemas, enforces auth, and streams AI responses back. None of this runs in the browser.
 
@@ -273,7 +273,7 @@ Browser ──► Cloudflare edge
 
 ### Unified Worker
 
-Both the API and SPA are served from a single Cloudflare Worker. The `run_worker_first: ["/api/*"]` config ensures API routes reach the Hono app instead of being intercepted by the SPA fallback.
+Both the API and SPA are served from a single Cloudflare Worker. The `runWorkerFirst: ["/api/*"]` setting in `apps/api/cloudflare.config.ts` ensures API routes reach the Hono app instead of being intercepted by the SPA fallback.
 
 ### AI Integration
 
@@ -295,7 +295,7 @@ The chat endpoint at `/api/ai/chat` uses TanStack AI with the `@tanstack/ai-clou
 
 All of these require a session. Clients can only pick models in `ALLOWED_MODELS` (`packages/shared`).
 
-**Previews:** each `wrangler preview --env staging` gets its own Durable Object namespaces, but Workflows aren't created per preview. `AGENT_TASK` in a preview runs the **staging** Workflow code, so Workflow changes are first tested for real on staging.
+**Previews:** each `cf previews deploy --mode staging` gets its own Durable Object namespaces, but Workflows aren't created per preview. `AGENT_TASK` in a preview runs the **staging** Workflow code, so Workflow changes are first tested for real on staging.
 
 ### Auth Model
 
@@ -314,11 +314,14 @@ Auth is handled by [Better Auth](https://better-auth.com), running inside the Wo
 **Per-environment secrets:** each environment needs its own `BETTER_AUTH_SECRET` and `BETTER_AUTH_URL`, because callback URLs and secrets are per-domain:
 
 ```bash
-pnpm exec wrangler secret put BETTER_AUTH_SECRET --env staging
-pnpm exec wrangler secret put BETTER_AUTH_URL --env staging     # e.g. https://cf-ai-spa-staging.<subdomain>.workers.dev
-pnpm exec wrangler secret put BETTER_AUTH_SECRET --env=""      # production
-pnpm exec wrangler secret put BETTER_AUTH_URL --env=""
+cd apps/api
+pnpm exec cf workers secrets update BETTER_AUTH_SECRET --worker cf-ai-spa-staging
+pnpm exec cf workers secrets update BETTER_AUTH_URL --worker cf-ai-spa-staging   # e.g. https://cf-ai-spa-staging.<subdomain>.workers.dev
+pnpm exec cf workers secrets update BETTER_AUTH_SECRET --worker cf-ai-spa         # production
+pnpm exec cf workers secrets update BETTER_AUTH_URL --worker cf-ai-spa
 ```
+
+Each command prompts for the value.
 
 ## Adding Features
 

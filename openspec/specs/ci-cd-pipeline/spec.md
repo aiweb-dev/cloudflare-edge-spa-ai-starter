@@ -18,7 +18,7 @@ Pull requests SHALL trigger a GitHub Actions workflow that runs lint, typecheck,
 - **THEN** the CI workflow reports success
 
 ### Requirement: Automated deployment on merge
-Pushes to the `main` branch SHALL trigger a GitHub Actions workflow that builds the SPA, then deploys the Worker and static assets to Cloudflare via `wrangler deploy`.
+Pushes to the `main` branch SHALL trigger a GitHub Actions workflow that builds the SPA, then deploys the Worker and static assets to Cloudflare via `cf deploy`.
 
 #### Scenario: Successful deployment
 - **WHEN** a commit is pushed to `main` and all checks pass
@@ -33,4 +33,4 @@ The CI/CD workflows SHALL require `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT
 
 #### Scenario: Missing deployment secret
 - **WHEN** the deploy workflow runs without `CLOUDFLARE_API_TOKEN` configured
-- **THEN** the `wrangler deploy` step fails with an authentication error
+- **THEN** the `cf deploy` step fails with an authentication error

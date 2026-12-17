@@ -7,24 +7,22 @@
     "node": ">=26"
   },
   "scripts": {
-    "dev": "concurrently --kill-others-on-fail -n web,api -c blue,green \"pnpm --filter @cf-ai-spa/web exec vite\" \"pnpm exec wrangler dev --port 8788 --enable-containers=false\"",
-    "dev:containers": "concurrently --kill-others-on-fail -n web,api -c blue,green \"pnpm --filter @cf-ai-spa/web exec vite\" \"pnpm exec wrangler dev --port 8788 --enable-containers\"",
+    "dev": "concurrently --kill-others-on-fail -n web,api -c blue,green \"pnpm --filter @cf-ai-spa/web exec vite\" \"pnpm --dir apps/api exec cf dev\"",
+    "dev:containers": "concurrently --kill-others-on-fail -n web,api -c blue,green \"pnpm --filter @cf-ai-spa/web exec vite\" \"pnpm --dir apps/api exec cf dev -- --enable-containers\"",
     "build": "pnpm --filter @cf-ai-spa/web run build",
-    "cf-typegen": "wrangler types --include-runtime=false --strict-vars=false apps/api/worker-configuration.d.ts",
-    "postinstall": "pnpm run cf-typegen",
     "lint": "biome check . && node scripts/check-package-boundaries.ts",
     "lint:fix": "biome check --write .",
     "format": "biome format --write .",
-    "typecheck": "pnpm run cf-typegen && pnpm -r run typecheck && tsc -p scripts/tsconfig.json",
+    "typecheck": "pnpm -r run typecheck && tsc -p scripts/tsconfig.json",
     "test": "pnpm -r run test && node --test --test-timeout=60000 \"scripts/**/*.test.ts\"",
     "customize": "node scripts/customize/index.ts",
     "local:setup": "node scripts/local/setup.ts",
     "local:doctor": "node scripts/local/doctor.ts",
     "local:reset": "node scripts/local/reset.ts",
     "local:seed": "node scripts/local/seed.ts",
-    "deploy": "pnpm run build && wrangler deploy --env=\"\"",
-    "deploy:staging": "pnpm run build && wrangler deploy --env staging",
-    "preview": "pnpm run build && wrangler dev --port 8788 --enable-containers=false"
+    "deploy": "pnpm run build && pnpm --dir apps/api exec cf deploy",
+    "deploy:staging": "pnpm run build && pnpm --dir apps/api exec cf deploy --mode staging",
+    "preview": "pnpm run build && pnpm --dir apps/api exec cf dev"
   },
   "devDependencies": {
     "@biomejs/biome": "^2.6.11",
@@ -33,7 +31,6 @@
     "concurrently": "^10.1.0",
     "lefthook": "^2.3.3",
     "typescript": "^7.0.2",
-    "vitest": "^5.1.2",
-    "wrangler": "^4.174.0"
+    "vitest": "^5.1.2"
   }
 }

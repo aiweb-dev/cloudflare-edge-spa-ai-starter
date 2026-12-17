@@ -4,7 +4,14 @@ import { mkdir, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 
 // Directories that are never part of the project's own files.
-const IGNORED_DIRS = new Set(["node_modules", ".git", "dist", ".wrangler", "coverage"]);
+const IGNORED_DIRS = new Set([
+  "node_modules",
+  ".git",
+  "dist",
+  ".wrangler",
+  ".cloudflare",
+  "coverage",
+]);
 
 export interface RunOp {
   command: string;

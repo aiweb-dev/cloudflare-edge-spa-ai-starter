@@ -4,7 +4,16 @@ import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import { type CommandRunner, runCommand } from "./command.ts";
 import { PLACEHOLDER_SECRET, parseEnvFile } from "./env-file.ts";
-import { assetsDirectory } from "./wrangler-config.ts";
+import {
+  API_DIR,
+  assetsDirectory,
+  CLOUDFLARE_CONFIG,
+  DEV_VARS,
+  DEV_VARS_EXAMPLE,
+  localD1Id,
+  localMigrations,
+  WRANGLER_CONFIG,
+} from "./worker-config.ts";
 
 export type Status = "ok" | "fail" | "skip";
 
@@ -90,24 +99,24 @@ export async function runDoctor(options: DoctorOptions, deps: DoctorDeps): Promi
   }
 
   // Dependencies
-  const installed = await exists(join(options.root, "node_modules", ".bin", "wrangler"));
+  const installed = await exists(join(options.root, API_DIR, "node_modules", ".bin", "cf"));
   add(
     installed
       ? { name: "Dependencies installed", status: "ok" }
       : {
           name: "Dependencies installed",
           status: "fail",
-          detail: "wrangler is not installed",
+          detail: "cf is not installed",
           fix: "pnpm install",
         },
   );
 
   // Environment file
-  const envPath = join(options.root, ".dev.vars");
-  const examplePath = join(options.root, ".dev.vars.example");
+  const envPath = join(options.root, DEV_VARS);
+  const examplePath = join(options.root, DEV_VARS_EXAMPLE);
   if (!(await exists(envPath))) {
     add({
-      name: ".dev.vars",
+      name: DEV_VARS,
       status: "fail",
       detail: "missing",
       fix: "pnpm local:setup",
@@ -120,12 +129,12 @@ export async function runDoctor(options: DoctorOptions, deps: DoctorDeps): Promi
     const missing = required.filter((key) => !values.get(key));
     add(
       missing.length === 0
-        ? { name: ".dev.vars has every required key", status: "ok" }
+        ? { name: `${DEV_VARS} has every required key`, status: "ok" }
         : {
-            name: ".dev.vars keys",
+            name: `${DEV_VARS} keys`,
             status: "fail",
             detail: `missing ${missing.join(", ")}`,
-            fix: "Copy the missing keys from .dev.vars.example.",
+            fix: `Copy the missing keys from ${DEV_VARS_EXAMPLE}.`,
           },
     );
     const secret = values.get("BETTER_AUTH_SECRET");
@@ -135,16 +144,16 @@ export async function runDoctor(options: DoctorOptions, deps: DoctorDeps): Promi
         status: "fail",
         detail:
           secret === PLACEHOLDER_SECRET ? "still the placeholder from the example" : "too short",
-        fix: "Set a random value: openssl rand -base64 32 (or delete .dev.vars and run pnpm local:setup).",
+        fix: `Set a random value: openssl rand -base64 32 (or delete ${DEV_VARS} and run pnpm local:setup).`,
       });
     } else if (secret !== undefined) {
       add({ name: "BETTER_AUTH_SECRET is set", status: "ok" });
     }
   }
 
-  // Static assets directory: wrangler dev will not start without it
+  // Static assets directory: cf dev will not start without it
   const assetsDir = assetsDirectory(
-    await readFile(join(options.root, "wrangler.jsonc"), "utf8").catch(() => undefined),
+    await readFile(join(options.root, WRANGLER_CONFIG), "utf8").catch(() => undefined),
   );
   add(
     (await exists(join(options.root, assetsDir)))
@@ -152,26 +161,30 @@ export async function runDoctor(options: DoctorOptions, deps: DoctorDeps): Promi
       : {
           name: `${assetsDir}/`,
           status: "fail",
-          detail: "missing, so wrangler dev will not start",
+          detail: "missing, so cf dev will not start",
           fix: "pnpm local:setup (or pnpm build)",
         },
   );
 
   // Local database
-  if (!installed) {
+  const d1Id = localD1Id(
+    await readFile(join(options.root, CLOUDFLARE_CONFIG), "utf8").catch(() => undefined),
+  );
+  if (!installed || d1Id === undefined) {
     add({
       name: "Local database migrated",
       status: "skip",
-      detail: "dependencies are not installed",
+      detail: installed
+        ? `no D1 database id in ${CLOUDFLARE_CONFIG}`
+        : "dependencies are not installed",
     });
   } else {
-    const list = await deps.run(
-      "pnpm",
-      ["exec", "wrangler", "d1", "migrations", "list", "DB", "--local"],
-      { cwd: options.root },
-    );
+    // Prints a JSON list of the migrations not yet applied.
+    const list = await deps.run("pnpm", localMigrations("list", d1Id), {
+      cwd: join(options.root, API_DIR),
+    });
     add(
-      list.code === 0 && /No migrations to apply/.test(list.stdout)
+      list.code === 0 && list.stdout.trim() === "[]"
         ? { name: "Local database migrated", status: "ok" }
         : {
             name: "Local database migrated",
@@ -202,8 +215,10 @@ export async function runDoctor(options: DoctorOptions, deps: DoctorDeps): Promi
 
   // Optional: Cloudflare login, read-only, only when asked
   if (options.account) {
-    const who = await deps.run("pnpm", ["exec", "wrangler", "whoami"], { cwd: options.root });
-    const loggedIn = who.code === 0 && /You are logged in/i.test(who.stdout);
+    const who = await deps.run("pnpm", ["exec", "cf", "auth", "whoami"], {
+      cwd: join(options.root, API_DIR),
+    });
+    const loggedIn = who.code === 0 && /"authenticated"\s*:\s*true/.test(who.stdout);
     add(
       loggedIn
         ? { name: "Logged in to Cloudflare", status: "ok", required: false }
@@ -211,7 +226,7 @@ export async function runDoctor(options: DoctorOptions, deps: DoctorDeps): Promi
             name: "Cloudflare login",
             status: "fail",
             detail: "not logged in (needed for chat with Workers AI)",
-            fix: "pnpm exec wrangler login",
+            fix: "cd apps/api && pnpm exec cf auth login",
             required: false,
           },
     );

@@ -1,15 +1,16 @@
-# Local development secrets (copy to .dev.vars). Never commit .dev.vars.
+# Local development secrets for `cf dev` (copy to apps/api/.dev.vars, or run pnpm local:setup).
+# Never commit .dev.vars.
 
-# Overrides the "production" default in wrangler.jsonc for local dev
+# Overrides the "production" default in cloudflare.config.ts for local dev
 ENVIRONMENT=development
 
 # AI Gateway for local dev. Production/staging use cf-ai-spa-production / cf-ai-spa-staging
-# (set in wrangler.jsonc vars — create those gateways in the dashboard: AI → AI Gateway).
+# (set in cloudflare.config.ts — create those gateways in the dashboard: AI → AI Gateway).
 AI_GATEWAY_ID=default
 
 # Better Auth — generate a secret with: openssl rand -base64 32
 BETTER_AUTH_SECRET=replace-with-a-random-32-byte-secret
-# The origin the browser uses. In dev that's the Vite server, which proxies /api to wrangler.
+# The origin the browser uses. In dev that's the Vite server, which proxies /api to cf dev.
 BETTER_AUTH_URL=http://localhost:5173
 
 # @feature:social-login:begin

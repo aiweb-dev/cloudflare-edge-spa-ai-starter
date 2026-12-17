@@ -3,8 +3,8 @@ import type { Env } from "../env.js";
 type Bindings = Env["Bindings"];
 
 // Email is "configured" when a sender address is set. The EMAIL binding is always
-// declared in wrangler.jsonc, but the sender's domain must be onboarded to Email
-// Service (`wrangler email sending enable <domain>`) before sends succeed.
+// declared in cloudflare.config.ts, but the sender's domain must be onboarded to Email
+// Service before sends succeed (see docs/go-live.md).
 export function isEmailConfigured(env: Bindings): boolean {
   return Boolean(env.EMAIL_FROM);
 }

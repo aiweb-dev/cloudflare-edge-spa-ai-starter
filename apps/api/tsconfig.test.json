@@ -4,5 +4,11 @@
     "noEmit": true,
     "types": ["@cloudflare/workers-types", "@cloudflare/vitest-plugin/types"]
   },
-  "include": ["src", "worker-configuration.d.ts", "vitest.config.ts"]
+  "include": [
+    "src",
+    "vitest.config.ts",
+    "cloudflare.config.ts",
+    "wrangler.config.ts",
+    "config.check.ts"
+  ]
 }

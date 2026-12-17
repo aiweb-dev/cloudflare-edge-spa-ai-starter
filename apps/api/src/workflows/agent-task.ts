@@ -1,4 +1,9 @@
-import { WorkflowEntrypoint, type WorkflowEvent, type WorkflowStep } from "cloudflare:workers";
+import {
+  exports,
+  WorkflowEntrypoint,
+  type WorkflowEvent,
+  type WorkflowStep,
+} from "cloudflare:workers";
 import { DEFAULT_MODEL } from "@cf-ai-spa/shared";
 import { chat } from "@tanstack/ai";
 import { createCloudflareText } from "@tanstack/ai-cloudflare";
@@ -69,7 +74,7 @@ export class AgentTaskWorkflow extends WorkflowEntrypoint<Env["Bindings"], Agent
       { timeout: "1 minute" },
       async (): Promise<SandboxResult> => {
         // Copy into a plain object: step results must be serializable, not RPC wrappers.
-        const r = await this.env.SANDBOX.getByName(userId).run(code);
+        const r = await exports.CodeSandbox.getByName(userId).run(code);
         return { stdout: r.stdout, stderr: r.stderr, exitCode: r.exitCode, timedOut: r.timedOut };
       },
     );
@@ -77,7 +82,7 @@ export class AgentTaskWorkflow extends WorkflowEntrypoint<Env["Bindings"], Agent
     if (conversationId) {
       await step.do("save to conversation", async () => {
         const output = result.timedOut ? result.stderr : result.stdout || result.stderr;
-        await this.env.CONVERSATION.getByName(conversationName(userId, conversationId)).append([
+        await exports.Conversation.getByName(conversationName(userId, conversationId)).append([
           { role: "user", content: `[task] ${prompt}` },
           {
             role: "assistant",

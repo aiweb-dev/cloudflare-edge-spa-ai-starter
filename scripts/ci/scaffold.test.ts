@@ -121,5 +121,5 @@ test("contributor docs exist and point at the marker checks", async () => {
   assert.match(contributing, /features\.test\.ts/);
   assert.match(contributing, /scaffold-check\.sh/);
   assert.match(template, /features\.test\.ts/);
-  assert.match(template, /all three/);
+  assert.match(template, /cloudflare\.config\.ts/);
 });

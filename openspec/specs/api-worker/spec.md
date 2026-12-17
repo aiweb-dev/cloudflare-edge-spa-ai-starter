@@ -43,5 +43,5 @@ The Worker SHALL define a typed `Env` interface that includes bindings for AI (W
 The Worker SHALL run on the Cloudflare Workers runtime with a compatibility date of `2026-09-27` or later, which includes default `nodejs_compat` support.
 
 #### Scenario: Deployment to Workers
-- **WHEN** the Worker is deployed via `wrangler deploy`
+- **WHEN** the Worker is deployed via `cf deploy`
 - **THEN** the Worker starts and serves requests without runtime errors

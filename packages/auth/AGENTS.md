@@ -39,4 +39,4 @@ Add the plugin to `betterAuth({...})` in `src/create-auth.ts` (or expose an opti
 
 ## Testing
 
-`@cloudflare/vitest-plugin` with an inline miniflare D1 database (`pnpm --filter @cf-ai-spa/auth test`). No wrangler config and no remote bindings.
+`@cloudflare/vitest-plugin` with an inline miniflare D1 database (`pnpm --filter @cf-ai-spa/auth test`). No Worker config and no remote bindings.

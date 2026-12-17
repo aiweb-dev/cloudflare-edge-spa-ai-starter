@@ -32,7 +32,6 @@ jobs:
           node-version-file: .node-version
           cache: pnpm
 
-      # postinstall runs `wrangler types` (apps/api/worker-configuration.d.ts)
       - run: pnpm install --frozen-lockfile
 
       - name: Audit production dependencies
@@ -41,7 +40,7 @@ jobs:
       - name: Lint
         run: pnpm run lint
 
-      # Includes test files and the env.ts ↔ wrangler.jsonc binding drift check
+      # Includes test files and the env.ts ↔ cloudflare.config.ts drift check (apps/api/config.check.ts)
       - name: Typecheck
         run: pnpm run typecheck
 
@@ -53,5 +52,5 @@ jobs:
 
       - name: Validate Worker bundle (production + staging)
         run: |
-          pnpm exec wrangler deploy --dry-run --env=""
-          pnpm exec wrangler deploy --dry-run --env staging
+          pnpm --dir apps/api exec cf deploy --dry-run
+          pnpm --dir apps/api exec cf deploy --dry-run --mode staging

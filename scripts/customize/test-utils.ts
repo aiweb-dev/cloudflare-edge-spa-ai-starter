@@ -18,7 +18,7 @@ export async function copyTree(from: string, to: string): Promise<void> {
   await cp(from, to, {
     recursive: true,
     filter: (src) =>
-      !/(^|\/)(node_modules|\.git|dist|\.wrangler)(\/|$)/.test(src.slice(from.length)),
+      !/(^|\/)(node_modules|\.git|dist|\.wrangler|\.cloudflare)(\/|$)/.test(src.slice(from.length)),
   });
 }
 

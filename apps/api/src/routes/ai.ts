@@ -1,3 +1,4 @@
+import { exports } from "cloudflare:workers";
 import { createChatRoutes } from "@cf-ai-spa/ai-chat";
 import { ChatRequestSchema, DEFAULT_MODEL, MAX_CONTEXT_CHARS } from "@cf-ai-spa/shared";
 import { createCloudflareText } from "@tanstack/ai-cloudflare";
@@ -32,7 +33,7 @@ export const aiRoutes = createChatRoutes<Env, typeof ChatRequestSchema>({
   },
   // One Conversation Durable Object per user and conversation holds the persisted history.
   history: (c, conversationId) => {
-    const conversation = c.env.CONVERSATION.getByName(
+    const conversation = exports.Conversation.getByName(
       conversationName(c.var.user.id, conversationId),
     );
     return {

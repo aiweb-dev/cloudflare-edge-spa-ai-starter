@@ -1,5 +1,5 @@
 {
-  // Run `pnpm dev`, then pick "Attach to Worker" in Run and Debug. `wrangler dev` exposes the
+  // Run `pnpm dev`, then pick "Attach to Worker" in Run and Debug. `cf dev` exposes the
   // Worker's inspector on port 9229, so breakpoints in apps/api and packages/* hit.
   // Alternative with no configuration: run `pnpm dev` inside a VS Code JavaScript Debug Terminal.
   "version": "0.2.0",
