@@ -2,7 +2,7 @@
 
 The template ships with the name `cf-ai-spa` (and its display form `CF AI SPA`). These scripts turn a fresh copy into your project. `npm create <name> my-app` runs them for you; use this page if you cloned the repository or started from GitHub's "Use this template" instead.
 
-Run everything from the project root, on Node 24 or later. `pnpm customize` never talks to Cloudflare.
+Run everything from the project root, on Node 26 or later. `pnpm customize` never talks to Cloudflare.
 
 > `pnpm customize` refuses to run in a checkout of the template repository itself, because it renames files and removes its own scripts. Run it in your own copy.
 

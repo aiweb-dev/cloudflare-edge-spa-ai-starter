@@ -137,17 +137,17 @@
       "replacements": [
         {
           "file": "AGENTS.md",
-          "pattern": "chat and the agent Workflow use `binding",
-          "replacement": "chat uses `binding"
+          "pattern": "chat and the agent Workflow pass `binding",
+          "replacement": "chat passes `binding"
         },
         {
           "file": "AGENTS.md",
-          "pattern": " and `workflows/agent-task\\.ts`",
+          "pattern": "; in the agent Workflow, its instance id",
           "replacement": ""
         },
         {
           "file": "AGENTS.md",
-          "pattern": "; `replyText\\(\\)` in `agent-task\\.ts` already handles the 0\\.71 `ChatResult` return from `chat\\(\\{ stream: false \\}\\)`",
+          "pattern": "\\. `replyText\\(\\)` in `agent-task\\.ts` accepts both the string and the `ChatResult` return of `chat\\(\\{ stream: false \\}\\)`",
           "replacement": ""
         }
       ]

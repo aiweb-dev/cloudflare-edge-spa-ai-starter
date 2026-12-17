@@ -11,7 +11,7 @@ cd my-app
 pnpm dev
 ```
 
-This downloads the template, names the project after the directory, removes the parts you don't want, installs dependencies and sets up local development. It needs Node.js 24 or later and pnpm, and it never touches your Cloudflare account: creating resources and deploying are separate steps, in [docs/go-live.md](docs/go-live.md).
+This downloads the template, names the project after the directory, removes the parts you don't want, installs dependencies and sets up local development. It needs Node.js 26 or later and pnpm, and it never touches your Cloudflare account: creating resources and deploying are separate steps, in [docs/go-live.md](docs/go-live.md).
 
 Useful flags: `--features sandbox,email` (the features to keep, default `all`; see the list in [docs/customizing.md](docs/customizing.md)), `--name`, `--dry-run` (print everything and change nothing) and `--no-prompt` (never ask a question, for scripts and coding agents).
 
@@ -41,7 +41,7 @@ Cloned this repository, or used GitHub's "Use this template"? Run `pnpm customiz
 
 ### Prerequisites
 
-- Node.js >= 24 (the current LTS line; `pnpm install` refuses older versions)
+- Node.js >= 26 (the current LTS line; `pnpm install` refuses older versions)
 - pnpm 12 (`corepack enable && corepack prepare pnpm@12.6.0 --activate`)
 - A Cloudflare account (for Workers AI and deployment)
 
@@ -82,7 +82,7 @@ pnpm exec wrangler r2 bucket create cf-ai-spa-bucket-staging
 ### Development
 
 ```bash
-# Start both frontend (Vite :5173) and backend (Wrangler :8787) — no Docker needed
+# Start both frontend (Vite :5173) and backend (Wrangler :8788) — no Docker needed
 pnpm run dev
 ```
 
@@ -97,7 +97,7 @@ pnpm run dev:containers
 
 <!-- @feature:sandbox:end -->
 
-Open http://localhost:5173 — the Vite dev server proxies `/api/*` requests to the Worker on port 8787.
+Open http://localhost:5173 — the Vite dev server proxies `/api/*` requests to the Worker on port 8788.
 
 ### Local Auth
 
@@ -106,6 +106,31 @@ Auth is real locally too, with no bypass flag. `pnpm local:setup` already applie
 `.dev.vars` needs `BETTER_AUTH_SECRET` (`openssl rand -base64 32`, generated for you by `pnpm local:setup`) and `BETTER_AUTH_URL=http://localhost:5173`.
 
 To test social login, create OAuth apps with the callback URLs in `.dev.vars.example` and set the matching `*_CLIENT_ID` / `*_CLIENT_SECRET`. A provider is only enabled when both values are present.
+
+### Workers AI is real locally
+
+KV, D1, R2 and Durable Objects are simulated on your machine, but Workers AI has no local simulation. The `ai` binding is `remote: true`, so chat and agent tasks in `pnpm dev` call real Workers AI through your AI Gateway. That needs `pnpm exec wrangler login` and is **billed to your Cloudflare account**. Tests never reach it: they run with `remoteBindings: false` and mock the AI binding.
+
+### Seed and reset local data
+
+```bash
+pnpm local:seed                  # with `pnpm dev` running: create dev@example.com / dev-password-123
+pnpm local:reset                 # stop `pnpm dev` first: delete .wrangler/state, then re-run local:setup
+pnpm local:reset --dry-run       # show what would be removed
+```
+
+`local:seed` signs up through the real sign-up endpoint, is safe to run again, and refuses to run against anything but `localhost`. `local:reset` never touches `.dev.vars`; you sign up (or seed) again afterwards.
+
+### Inspect local data
+
+While `pnpm dev` runs, open http://localhost:8788/cdn-cgi/local/explorer to browse and edit local D1, KV, R2, Durable Object and Workflow data, and to read traces and logs. Use port 8788 (Wrangler), not the Vite port. Its machine-readable API is at `/cdn-cgi/local/explorer/api`; Wrangler prints the useful routes when it detects a coding agent. Needs Wrangler 4.118 or later. (Wrangler's `e` and `d` hotkeys don't work under `pnpm dev`, because `concurrently` owns the terminal's input; use the URLs.)
+
+### Debugging
+
+The Worker's inspector listens on port 9229.
+
+- **DevTools**: open http://localhost:9229/json and follow the `devtoolsFrontendUrl` link.
+- **VS Code**: with `pnpm dev` running, choose **Attach to Worker** in Run and Debug (`.vscode/launch.json`), or run `pnpm dev` in a JavaScript Debug Terminal and it attaches by itself.
 
 ## Project Structure
 
@@ -146,6 +171,8 @@ cf-ai-spa/
 |---------|-------------|
 | `pnpm run dev` | Start dev servers (Vite + Wrangler) |
 | `pnpm run dev:containers` | Same, with the sandbox container (needs Docker) |
+| `pnpm local:seed` | Create the local dev user (dev server must be running) |
+| `pnpm local:reset` | Delete local data and re-apply migrations (stop the dev server first) |
 | `pnpm run build` | Build the web app |
 | `pnpm run typecheck` | Typecheck all packages |
 | `pnpm run lint` | Lint all files with Biome, and check that packages never import from apps |
@@ -189,7 +216,7 @@ These can't live in the repo. Do each for **production** and **staging**:
 
 | Environment | Worker | Resources | `ENVIRONMENT` var |
 |---|---|---|---|
-| Local | `wrangler dev` | Local miniflare simulation | `development` (from `.dev.vars`) |
+| Local | `wrangler dev` | Local miniflare simulation (except Workers AI: real and billed) | `development` (from `.dev.vars`) |
 | Staging | `cf-ai-spa-staging` | `*-staging` D1 / KV / R2 | `staging` |
 | Production | `cf-ai-spa` | Top-level D1 / KV / R2 | `production` |
 
@@ -250,11 +277,11 @@ Both the API and SPA are served from a single Cloudflare Worker. The `run_worker
 
 ### AI Integration
 
-The chat endpoint at `/api/ai/chat` uses TanStack AI with the `@cloudflare/tanstack-ai` adapter:
+The chat endpoint at `/api/ai/chat` uses TanStack AI with the `@tanstack/ai-cloudflare` adapter:
 
 1. Client sends messages via `useChat` hook with `fetchHttpStream`
 2. Worker validates with Zod schemas from `@cf-ai-spa/shared`
-3. `createWorkersAiChat` creates an adapter bound to `env.AI`
+3. `createCloudflareText` creates an adapter bound to `env.AI`
 4. AI Gateway (`gateway: "default"`) handles caching and rate limiting
 5. Response streams back via `toHttpResponse`
 

@@ -57,9 +57,11 @@
   // Email Service — verification & password-reset emails (sent only when EMAIL_FROM is set)
   "send_email": [{ "name": "EMAIL" }],
   // @feature:email:end
-  // AI binding — Workers AI + AI Gateway
+  // AI binding — Workers AI + AI Gateway. Workers AI has no local simulation: `remote: true`
+  // makes local dev call the real (billed) service; it needs `wrangler login`.
   "ai": {
-    "binding": "AI"
+    "binding": "AI",
+    "remote": true
   },
   // D1 database — create via: wrangler d1 create cf-ai-spa-db
   "d1_databases": [
@@ -160,7 +162,8 @@
       "send_email": [{ "name": "EMAIL" }],
       // @feature:email:end
       "ai": {
-        "binding": "AI"
+        "binding": "AI",
+        "remote": true
       },
       // Create via: wrangler d1 create cf-ai-spa-db-staging
       "d1_databases": [
@@ -249,7 +252,7 @@
           // Preview URLs are <preview>-<worker>.<subdomain>.workers.dev; replace YOUR_SUBDOMAIN.
           "BETTER_AUTH_ALLOWED_HOSTS": "*-cf-ai-spa-staging.YOUR_SUBDOMAIN.workers.dev"
         },
-        "ai": { "binding": "AI" },
+        "ai": { "binding": "AI", "remote": true },
         // Shares the staging database (apply migrations to staging before previews).
         "d1_databases": [
           {

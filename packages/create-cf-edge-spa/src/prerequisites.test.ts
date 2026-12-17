@@ -2,12 +2,12 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { checkNode, checkPnpm } from "./prerequisites.ts";
 
-test("Node 24 and later pass; earlier versions fail with an install hint", () => {
-  assert.equal(checkNode("24.0.0"), undefined);
+test("Node 26 and later pass; earlier versions fail with an install hint", () => {
+  assert.match(checkNode("24.0.0")?.message ?? "", /Node\.js 26 or later is required/);
   assert.equal(checkNode("26.13.1"), undefined);
   assert.match(
     checkNode("22.12.0")?.message ?? "",
-    /Node\.js 24 or later is required \(this is 22\.12\.0\)/,
+    /Node\.js 26 or later is required \(this is 22\.12\.0\)/,
   );
   assert.match(checkNode("20.13.1")?.hint ?? "", /nodejs\.org/);
 });

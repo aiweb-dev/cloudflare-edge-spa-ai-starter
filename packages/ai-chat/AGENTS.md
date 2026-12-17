@@ -1,6 +1,6 @@
 # @cf-ai-spa/ai-chat — AGENTS.md
 
-Streaming chat route over TanStack AI, with optional persisted history. Private workspace package (TypeScript source, no build step). It depends on `@tanstack/ai` (pinned at 0.65, see root `AGENTS.md` Gotchas) and `@cf-ai-spa/hono-kit`, and never on `@cloudflare/tanstack-ai`, bindings or an app's `Env`: the app builds the adapter and the history store (root `AGENTS.md`, "Package boundary").
+Streaming chat route over TanStack AI, with optional persisted history. Private workspace package (TypeScript source, no build step). It depends on `@tanstack/ai` (1.x, see root `AGENTS.md` Gotchas) and `@cf-ai-spa/hono-kit`, and never on `@tanstack/ai-cloudflare`, bindings or an app's `Env`: the app builds the adapter and the history store (root `AGENTS.md`, "Package boundary").
 
 ## Exports
 

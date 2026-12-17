@@ -11,7 +11,8 @@ dist/
 .claude/settings.local.json
 .playwright-mcp/
 .idea/
-.vscode/
+.vscode/*
+!.vscode/launch.json
 *.swp
 *.swo
 

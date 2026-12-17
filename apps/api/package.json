@@ -12,17 +12,17 @@
     "@cf-ai-spa/auth": "workspace:*",
     "@cf-ai-spa/hono-kit": "workspace:*",
     "@cf-ai-spa/shared": "workspace:*",
-    "@cloudflare/tanstack-ai": "^0.2.1",
+    "@tanstack/ai-cloudflare": "^1.4.0",
     "@hono/zod-validator": "^0.9.1",
-    "@tanstack/ai": "^0.65.1",
-    "better-auth": "1.7.29",
-    "hono": "^4.13.23",
+    "@tanstack/ai": "^1.15.0",
+    "better-auth": "1.7.30",
+    "hono": "^5.0.3",
     "zod": "^4.6.7"
   },
   "devDependencies": {
     "@cf-ai-spa/tsconfig": "workspace:*",
-    "@cloudflare/vitest-plugin": "~1.10.1",
-    "@cloudflare/workers-types": "^5.20261129.1",
+    "@cloudflare/vitest-plugin": "~1.12.0",
+    "@cloudflare/workers-types": "^5.20261214.1",
     "typescript": "^7.0.2",
     "vitest": "^5.1.2"
   },

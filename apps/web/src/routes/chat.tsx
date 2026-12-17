@@ -43,6 +43,8 @@ function ChatPage() {
 
   const { messages, sendMessage, isLoading, error } = useChat({
     connection: fetchHttpStream("/api/ai/chat"),
+    // Required by TanStack AI 1.x. The server ignores it and derives its own thread id.
+    threadId: conversationId,
     forwardedProps: { conversationId },
   });
 

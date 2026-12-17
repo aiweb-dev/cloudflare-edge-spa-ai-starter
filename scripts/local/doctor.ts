@@ -54,7 +54,7 @@ export async function runDoctor(options: DoctorOptions, deps: DoctorDeps): Promi
     () => ({}),
   );
   const engines = (pkg.engines as { node?: string } | undefined)?.node ?? "";
-  const minNode = Number.parseInt(engines.replace(/^[^\d]*/, ""), 10) || 24;
+  const minNode = Number.parseInt(engines.replace(/^[^\d]*/, ""), 10) || 26;
 
   // Node
   add(

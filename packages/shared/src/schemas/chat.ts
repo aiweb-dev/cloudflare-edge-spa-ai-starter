@@ -2,8 +2,8 @@ import { z } from "zod";
 
 // Models clients may request. Anything else is rejected, so a caller can't
 // opt into a more expensive model than the app intends to pay for.
-export const ALLOWED_MODELS = ["@cf/moonshotai/kimi-k2.7-code"] as const;
-export const DEFAULT_MODEL: (typeof ALLOWED_MODELS)[number] = "@cf/moonshotai/kimi-k2.7-code";
+export const ALLOWED_MODELS = ["@cf/zai-org/glm-5.3"] as const;
+export const DEFAULT_MODEL: (typeof ALLOWED_MODELS)[number] = "@cf/zai-org/glm-5.3";
 
 // Request-size caps. The AI rate limiter counts requests, not tokens, so these bound
 // what a single request can cost. ~4 characters per token for English text.

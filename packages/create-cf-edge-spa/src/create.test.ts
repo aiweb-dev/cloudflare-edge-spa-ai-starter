@@ -51,7 +51,7 @@ function harness(overrides: Partial<CreateDeps> = {}, exitCode = 0): Harness {
       urls.push(String(url));
       return new Response(new Uint8Array(archive));
     }) as typeof fetch,
-    nodeVersion: "24.13.1",
+    nodeVersion: "26.13.1",
     pnpmVersion: async () => "12.6.0",
     version: "1.2.3",
     say: (t) => said.push(t),
@@ -97,7 +97,7 @@ test("an unsupported Node stops everything before a file is written", async () =
   const target = join(await workspace(), "my-app");
   const h = harness({ nodeVersion: "20.13.1" });
   assert.equal(await create(base(target), h.deps), 1);
-  assert.match(h.failed.join("\n"), /Node\.js 24 or later is required/);
+  assert.match(h.failed.join("\n"), /Node\.js 26 or later is required/);
   assert.equal(await exists(target), false);
 });
 

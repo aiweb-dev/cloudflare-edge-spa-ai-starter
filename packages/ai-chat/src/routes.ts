@@ -40,6 +40,8 @@ export function createChatRoutes<E extends Env, Schema extends ZodType<ChatReque
       chat({
         adapter: chosen,
         stream: true,
+        // TanStack AI 1.x requires a thread id. It is server-owned, never taken from the client.
+        threadId: conversationId ?? crypto.randomUUID(),
         systemPrompts: [systemPrompt],
         messages: fitToBudget(turns, maxContextChars),
       });

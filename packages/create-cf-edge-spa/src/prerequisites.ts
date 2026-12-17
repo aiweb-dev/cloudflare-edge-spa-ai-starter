@@ -1,4 +1,4 @@
-export const MIN_NODE_MAJOR = 24;
+export const MIN_NODE_MAJOR = 26;
 
 export interface Problem {
   message: string;

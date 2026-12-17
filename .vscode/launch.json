@@ -1,0 +1,19 @@
+{
+  // Run `pnpm dev`, then pick "Attach to Worker" in Run and Debug. `wrangler dev` exposes the
+  // Worker's inspector on port 9229, so breakpoints in apps/api and packages/* hit.
+  // Alternative with no configuration: run `pnpm dev` inside a VS Code JavaScript Debug Terminal.
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "Attach to Worker",
+      "type": "node",
+      "request": "attach",
+      "port": 9229,
+      "cwd": "/",
+      "resolveSourceMapLocations": null,
+      "attachExistingChildren": false,
+      "autoAttachChildProcesses": false,
+      "sourceMaps": true
+    }
+  ]
+}

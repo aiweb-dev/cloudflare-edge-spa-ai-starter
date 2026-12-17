@@ -1,6 +1,6 @@
 import { createChatRoutes } from "@cf-ai-spa/ai-chat";
 import { ChatRequestSchema, DEFAULT_MODEL, MAX_CONTEXT_CHARS } from "@cf-ai-spa/shared";
-import { createWorkersAiChat } from "@cloudflare/tanstack-ai/adapters/workers-ai";
+import { createCloudflareText } from "@tanstack/ai-cloudflare";
 import { conversationName } from "../durable-objects/conversation.js";
 import type { Env } from "../env.js";
 
@@ -20,11 +20,14 @@ export const aiRoutes = createChatRoutes<Env, typeof ChatRequestSchema>({
   // identical, so caching is skipped.
   adapter: (c, model) => {
     const { id: userId } = c.var.user;
-    return createWorkersAiChat(model ?? DEFAULT_MODEL, {
-      binding: c.env.AI.gateway(c.env.AI_GATEWAY_ID),
-      metadata: { userId, environment: c.env.ENVIRONMENT },
-      skipCache: true,
-      sessionAffinity: userId,
+    return createCloudflareText(model ?? DEFAULT_MODEL, {
+      binding: c.env.AI,
+      gateway: {
+        id: c.env.AI_GATEWAY_ID,
+        metadata: { userId, environment: c.env.ENVIRONMENT },
+        skipCache: true,
+      },
+      defaultHeaders: { "x-session-affinity": userId },
     });
   },
   // One Conversation Durable Object per user and conversation holds the persisted history.

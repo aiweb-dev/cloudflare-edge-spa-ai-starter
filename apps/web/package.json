@@ -13,10 +13,10 @@
   "dependencies": {
     "@cf-ai-spa/shared": "workspace:*",
     "@cf-ai-spa/ui": "workspace:*",
-    "@tanstack/ai-react": "^0.30.4",
-    "@tanstack/react-router": "^1.170.46",
-    "better-auth": "1.7.29",
-    "hono": "^4.13.23",
+    "@tanstack/ai-react": "^1.5.0",
+    "@tanstack/react-router": "^1.171.0",
+    "better-auth": "1.7.30",
+    "hono": "^5.0.3",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },
@@ -24,13 +24,13 @@
     "@cf-ai-spa/api": "workspace:*",
     "@cf-ai-spa/tsconfig": "workspace:*",
     "@tailwindcss/vite": "^4.3.5",
-    "@tanstack/router-cli": "^1.168.1",
-    "@tanstack/router-plugin": "^1.170.0",
-    "@types/react": "^19.3.3",
+    "@tanstack/router-cli": "^1.168.2",
+    "@tanstack/router-plugin": "^1.170.1",
+    "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
-    "@vitejs/plugin-react": "^6.3.0",
+    "@vitejs/plugin-react": "^6.3.1",
     "tailwindcss": "^4.3.5",
     "typescript": "^7.0.2",
-    "vite": "^8.4.0"
+    "vite": "^8.4.4"
   }
 }

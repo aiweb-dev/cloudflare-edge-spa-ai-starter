@@ -1,7 +1,7 @@
 import { WorkflowEntrypoint, type WorkflowEvent, type WorkflowStep } from "cloudflare:workers";
 import { DEFAULT_MODEL } from "@cf-ai-spa/shared";
-import { createWorkersAiChat } from "@cloudflare/tanstack-ai/adapters/workers-ai";
 import { chat } from "@tanstack/ai";
+import { createCloudflareText } from "@tanstack/ai-cloudflare";
 import type { SandboxResult } from "../durable-objects/code-sandbox.js";
 import { conversationName } from "../durable-objects/conversation.js";
 import type { Env } from "../env.js";
@@ -23,7 +23,7 @@ const SYSTEM_PROMPT =
   "Reply with only one ```js code block.";
 
 // `chat({ stream: false })` resolves to a plain string up to @tanstack/ai 0.70 and to a
-// `ChatResult` ({ text, chunks }) from 0.71. Accept both so that bump is a no-op here.
+// `ChatResult` ({ text, chunks }) from 0.71. Accept both.
 export function replyText(result: string | { text: string }): string {
   return typeof result === "string" ? result : result.text;
 }
@@ -44,14 +44,18 @@ export class AgentTaskWorkflow extends WorkflowEntrypoint<Env["Bindings"], Agent
       "generate code",
       { retries: { limit: 2, delay: "5 seconds", backoff: "exponential" }, timeout: "2 minutes" },
       async () => {
-        const adapter = createWorkersAiChat(DEFAULT_MODEL, {
-          binding: this.env.AI.gateway(this.env.AI_GATEWAY_ID),
-          metadata: { userId, environment: this.env.ENVIRONMENT, source: "agent-task" },
-          skipCache: true,
+        const adapter = createCloudflareText(DEFAULT_MODEL, {
+          binding: this.env.AI,
+          gateway: {
+            id: this.env.AI_GATEWAY_ID,
+            metadata: { userId, environment: this.env.ENVIRONMENT, source: "agent-task" },
+            skipCache: true,
+          },
         });
         const reply: string | { text: string } = await chat({
           adapter,
           stream: false,
+          threadId: event.instanceId,
           systemPrompts: [SYSTEM_PROMPT],
           messages: [{ role: "user", content: prompt }],
         });

@@ -11,7 +11,7 @@ pnpm local:doctor    # explains what is wrong, and how to fix it
 pnpm dev
 ```
 
-`pnpm lint`, `pnpm typecheck` and `pnpm test` are what CI runs. Node 24 or later and pnpm 12 are required.
+`pnpm lint`, `pnpm typecheck` and `pnpm test` are what CI runs. Node 26 or later and pnpm 12 are required.
 
 ## Optional features
 

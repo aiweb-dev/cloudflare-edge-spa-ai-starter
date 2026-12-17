@@ -21,3 +21,12 @@ BETTER_AUTH_URL=http://localhost:5173
 # GOOGLE_CLIENT_ID=
 # GOOGLE_CLIENT_SECRET=
 # @feature:social-login:end
+
+# Optional: extra hosts Better Auth trusts as origins in dev (e.g. a tunnel or custom domain).
+# Pair with DEV_ALLOWED_HOSTS in apps/web/.env. Include localhost:5173 to keep it working.
+# BETTER_AUTH_ALLOWED_HOSTS=localhost:5173,my-dev.example.com
+
+# Optional: Cloudflare Access Service Token for programmatic localhost API calls (curl, scripts).
+# Send as CF-Access-Client-Id / CF-Access-Client-Secret request headers. Not read by the Worker.
+# CF_ACCESS_CLIENT_ID=
+# CF_ACCESS_CLIENT_SECRET=
