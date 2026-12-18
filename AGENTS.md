@@ -17,8 +17,6 @@ Without `runWorkerFirst`, ALL non-file requests (including `/api/*`) return the 
 
 ### AI Integration
 
-- **Model**: `@cf/zai-org/glm-5.3`
-- **Adapter**: `@tanstack/ai-cloudflare` (`createCloudflareText`) creates a TanStack AI adapter from the `env.AI` binding
 - **Gateway**: AI Gateway configured via `gateway: "default"` for rate limiting, caching, and observability
 - **Message model**: TanStack AI uses `ModelMessage` with roles `"user" | "assistant" | "tool"` only. System prompts go in a separate `systemPrompts` string array, NOT as messages
 - **Streaming**: `chat()` returns a stream, `toHttpResponse()` converts it. On the client, `useChat({ connection: fetchHttpStream("/api/ai/chat") })`
@@ -58,23 +56,16 @@ Auth uses Better Auth, running in the Worker (wiring in `apps/api/AGENTS.md`). T
 
 ### TypeScript
 
-- All packages use strict mode with `verbatimModuleSyntax`
 - TypeScript 7 everywhere (no `baseUrl`; side-effect imports are checked, hence `types: ["vite/client"]` in the web app)
-- Worker code extends `@cf-ai-spa/tsconfig/worker` (no DOM types, includes `@cloudflare/workers-types`)
 - `apps/api` is a composite project (`tsc -b` emits declarations to `dist/types`); `apps/web` references it so `AppType` resolves. Tests are typechecked via `apps/api/tsconfig.test.json`
 - Binding types: `env.ts` is hand-written (more precise than generated types). `apps/api/config.check.ts` (part of `tsconfig.test.json`) infers the bindings from `cloudflare.config.ts` with `InferEnv` and fails typecheck when one is missing from `env.ts` or does not fit its type, or when the Durable Object classes in `worker.exports` differ from `DurableNamespaces`. No type generation step: `wrangler.config.ts` sets `types.generate: false`
 - Durable Objects are reached through `exports` from `cloudflare:workers` (`exports.Conversation`), not env bindings, so each Preview gets its own namespaces. `env.ts` declares `Cloudflare.GlobalProps` so `exports` is typed
-- Web code extends `@cf-ai-spa/tsconfig/web` (DOM types, `react-jsx`)
 - Use `.js` extensions in imports (ESM resolution)
-- Packages never import app `Env`, binding names or feature ids; apps are compositions (see "Package boundary")
 
 ### UI Components
 
-- Base shadcn components live in `packages/ui/src/components/`
-- AI Elements (Conversation, Message, Suggestion, Shimmer) live in `packages/ui/src/components/ai-elements/`
 - AI Elements are exported via `@cf-ai-spa/ui/ai-elements` (separate subpath to keep streamdown/shiki out of the main entry chunk)
 - Use `React.ComponentProps<>` for prop types (React 19 ref forwarding)
-- Use `cn()` from `packages/ui/src/lib/utils.ts` for className merging
 - Use shadcn color tokens: `bg-primary`, `text-muted-foreground`, `border-border`, etc.
 - Dark mode uses the `.dark` class on `<html>`, toggled by the theme button
 
