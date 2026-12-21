@@ -1,4 +1,5 @@
 import tailwindcss from "@tailwindcss/vite";
+import { devtools } from "@tanstack/devtools-vite";
 import { tanstackRouter } from "@tanstack/router-plugin/vite";
 import react from "@vitejs/plugin-react";
 import { defineConfig, loadEnv } from "vite";
@@ -13,7 +14,12 @@ export default defineConfig(({ mode }) => {
     .filter(Boolean);
 
   return {
-    plugins: [tailwindcss(), tanstackRouter({ target: "react", autoCodeSplitting: true }), react()],
+    plugins: [
+      devtools(),
+      tailwindcss(),
+      tanstackRouter({ target: "react", autoCodeSplitting: true }),
+      react(),
+    ],
     server: {
       allowedHosts,
       proxy: {

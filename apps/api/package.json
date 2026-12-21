@@ -16,6 +16,7 @@
     "@tanstack/ai": "^1.15.0",
     "@tanstack/ai-cloudflare": "^1.4.0",
     "better-auth": "1.7.30",
+    "evlog": "^2.41.0",
     "hono": "^5.0.3",
     "zod": "^4.6.7"
   },

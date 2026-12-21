@@ -2,6 +2,7 @@ import { sessionMiddleware as authMiddleware } from "@cf-ai-spa/auth";
 import { apiSecurity, byClientIp, byUserId, jsonErrors, rateLimit } from "@cf-ai-spa/hono-kit";
 import { Hono } from "hono";
 import type { Env } from "./env.js";
+import { evlogMiddleware } from "./evlog.js";
 import { createAuth } from "./lib/auth.js";
 import { aiRoutes } from "./routes/ai.js";
 import { authConfigRoutes } from "./routes/auth-config.js";
@@ -18,6 +19,9 @@ export { AgentTaskWorkflow } from "./workflows/agent-task.js";
 const MAX_BODY_BYTES = 4 * 1024 * 1024;
 
 const app = new Hono<Env>();
+
+// First, so the wide event covers everything below, including rate-limit and auth rejections.
+app.use("/api/*", evlogMiddleware);
 
 // Only /api/* reaches the Worker (run_worker_first); SPA responses get their
 // headers from apps/web/public/_headers instead.
