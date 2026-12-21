@@ -127,6 +127,7 @@ function RootLayout() {
                 >
                   Home
                 </Link>
+                {/* @feature:chat-demo:begin */}
                 <Link
                   to="/chat"
                   activeProps={{
@@ -137,6 +138,18 @@ function RootLayout() {
                   }}
                 >
                   Chat
+                </Link>
+                {/* @feature:chat-demo:end */}
+                <Link
+                  to="/docs"
+                  activeProps={{
+                    className: buttonVariants({ variant: "secondary", size: "sm" }),
+                  }}
+                  inactiveProps={{
+                    className: buttonVariants({ variant: "ghost", size: "sm" }),
+                  }}
+                >
+                  Docs
                 </Link>
               </div>
             </div>

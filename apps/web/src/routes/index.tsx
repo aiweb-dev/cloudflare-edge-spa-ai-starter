@@ -105,23 +105,6 @@ const features = [
   },
 ];
 
-const stack = [
-  "React 19",
-  "TanStack Router",
-  "TanStack AI",
-  "Hono",
-  "Vite",
-  "Tailwind CSS v4",
-  "shadcn/ui",
-  "Cloudflare Workers",
-  "Workers AI",
-  "D1",
-  "KV",
-  "R2",
-  "Biome",
-  "Vitest",
-];
-
 function HomePage() {
   return (
     <div className="space-y-12">
@@ -141,8 +124,13 @@ function HomePage() {
             applications on the Cloudflare edge.
           </p>
           <div className="flex gap-3 pt-2">
+            {/* @feature:chat-demo:begin */}
             <Button asChild size="lg">
               <Link to="/chat">Try the Chat</Link>
+            </Button>
+            {/* @feature:chat-demo:end */}
+            <Button variant="outline" size="lg" asChild>
+              <Link to="/docs">Read the Docs</Link>
             </Button>
             <Button variant="outline" size="lg" asChild>
               <a href="/api/health" target="_blank" rel="noopener">
@@ -174,17 +162,6 @@ function HomePage() {
                 </CardDescription>
               </CardContent>
             </Card>
-          ))}
-        </div>
-      </section>
-
-      <section className="space-y-6">
-        <h2 className="text-2xl font-semibold tracking-tight text-center">Tech Stack</h2>
-        <div className="flex flex-wrap justify-center gap-2">
-          {stack.map((tech) => (
-            <Badge key={tech} variant="outline" className="text-sm">
-              {tech}
-            </Badge>
           ))}
         </div>
       </section>
