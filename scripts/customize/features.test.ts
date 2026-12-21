@@ -62,6 +62,7 @@ test("the real manifest parses and its dependencies are known features", async (
     "agent-tasks",
     "email",
     "social-login",
+    "chat-demo",
   ]);
   assert.deepEqual(parsed.features["agent-tasks"]?.dependsOn, ["sandbox"]);
 });
@@ -350,12 +351,22 @@ test("removing social login touches no binding and leaves the capability respons
   assert.doesNotMatch((await plan.read("apps/api/.dev.vars.example")) ?? "", /GITHUB_|GOOGLE_/);
 });
 
+test("removing the chat demo deletes the page, its links and the sign-in default", async () => {
+  const plan = await removeFromRepo("chat-demo");
+  assert.doesNotMatch((await plan.read("apps/web/src/routes/__root.tsx")) ?? "", /to="\/chat"/);
+  assert.doesNotMatch((await plan.read("apps/web/src/routes/index.tsx")) ?? "", /Try the Chat/);
+  const signIn = (await plan.read("apps/web/src/routes/sign-in.tsx")) ?? "";
+  assert.match(signIn, /redirect = "\/"/);
+  assert.doesNotMatch(signIn, /"\/chat"/);
+});
+
 test("no marker comment survives a removal, whichever features are kept", async () => {
   const combos = [
     [],
     ["sandbox"],
     ["email", "social-login"],
-    ["sandbox", "agent-tasks", "email", "social-login"],
+    ["chat-demo"],
+    ["sandbox", "agent-tasks", "email", "social-login", "chat-demo"],
   ];
   for (const ids of combos) {
     const plan = await removeFromRepo(...ids);

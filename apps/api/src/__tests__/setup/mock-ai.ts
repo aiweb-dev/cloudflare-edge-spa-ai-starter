@@ -8,7 +8,12 @@ import type { ChatMessage } from "@cf-ai-spa/shared";
 // `chat()` then streams MOCK_REPLY and records its input in `chatCalls`. The reset is
 // needed because the pool loads the Worker's modules before the test's mocks exist.
 // Requests through SELF are never mocked: SELF runs the pool's own copy of the Worker.
-export const chatCalls: { systemPrompts?: string[]; messages: ChatMessage[] }[] = [];
+export const chatCalls: {
+  systemPrompts?: string[];
+  messages: ChatMessage[];
+  reasoning?: string;
+  adapter?: unknown;
+}[] = [];
 export const MOCK_REPLY = "Hi there";
 
 export async function mockTanstackAi(importOriginal: <T>() => Promise<T>) {

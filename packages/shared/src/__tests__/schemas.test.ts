@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
+  ALLOWED_MODELS,
+  CHAT_MODELS,
   ChatMessageSchema,
   ChatRequestSchema,
   DEFAULT_MODEL,
@@ -90,20 +92,63 @@ describe("ChatRequestSchema", () => {
     expect(ChatRequestSchema.safeParse({ messages }).success).toBe(false);
   });
 
-  it("accepts an allowlisted model", () => {
-    const result = ChatRequestSchema.safeParse({
-      messages: [{ role: "user", content: "Hello" }],
-      model: DEFAULT_MODEL,
-    });
-    expect(result.success).toBe(true);
+  const base = { messages: [{ role: "user", content: "Hello" }] };
+
+  it("accepts an allowlisted model in forwardedProps", () => {
+    for (const model of ALLOWED_MODELS) {
+      expect(ChatRequestSchema.safeParse({ ...base, forwardedProps: { model } }).success).toBe(
+        true,
+      );
+    }
   });
 
-  it("rejects a model outside the allowlist", () => {
+  it("rejects a forwardedProps model outside the allowlist", () => {
     const result = ChatRequestSchema.safeParse({
-      messages: [{ role: "user", content: "Hello" }],
-      model: "@cf/meta/llama-4-scout-17b-16e-instruct",
+      ...base,
+      forwardedProps: { model: "@cf/meta/llama-4-scout-17b-16e-instruct" },
     });
     expect(result.success).toBe(false);
+  });
+
+  it("ignores a top-level model field", () => {
+    const result = ChatRequestSchema.safeParse({ ...base, model: "@cf/meta/anything" });
+    expect(result.success).toBe(true);
+    expect(result.success && "model" in result.data).toBe(false);
+  });
+
+  it("accepts supported efforts and rejects unsupported ones", () => {
+    const parse = (forwardedProps: unknown) =>
+      ChatRequestSchema.safeParse({ ...base, forwardedProps }).success;
+    expect(parse({ model: DEFAULT_MODEL, effort: "low" })).toBe(true);
+    expect(parse({ model: DEFAULT_MODEL, effort: "extreme" })).toBe(false);
+  });
+
+  it("rejects any effort for a model without effort levels", () => {
+    const model = "@cf/google/gemma-4-26b-a4b-it";
+    expect(CHAT_MODELS[model].effortLevels).toEqual([]);
+    expect(ChatRequestSchema.safeParse({ ...base, forwardedProps: { model } }).success).toBe(true);
+    expect(
+      ChatRequestSchema.safeParse({ ...base, forwardedProps: { model, effort: "high" } }).success,
+    ).toBe(false);
+  });
+
+  it("validates effort against the default model's levels when no model is given", () => {
+    const supported = CHAT_MODELS[DEFAULT_MODEL].effortLevels[0];
+    expect(
+      ChatRequestSchema.safeParse({ ...base, forwardedProps: { effort: supported } }).success,
+    ).toBe(true);
+    expect(
+      ChatRequestSchema.safeParse({ ...base, forwardedProps: { effort: "nope" } }).success,
+    ).toBe(false);
+  });
+
+  it("publishes metadata for every allowed model", () => {
+    for (const model of ALLOWED_MODELS) {
+      expect(CHAT_MODELS[model].label).toBeTruthy();
+      expect(typeof CHAT_MODELS[model].freeTier).toBe("boolean");
+      const { effortLevels, defaultEffort } = CHAT_MODELS[model];
+      if (defaultEffort) expect(effortLevels).toContain(defaultEffort);
+    }
   });
 
   it("accepts a conversationId in forwardedProps and rejects unsafe ids", () => {

@@ -66,6 +66,49 @@ describe("POST /api/ai/chat", () => {
     expect(chatCalls[0]?.messages).toEqual([{ role: "user", content: "Hello" }]);
   });
 
+  it("rejects a forwardedProps model outside the allowlist, without calling the model", async () => {
+    const response = await postChat({
+      messages: [{ role: "user", content: "Hello" }],
+      forwardedProps: { model: "@cf/meta/llama-4-scout-17b-16e-instruct" },
+    });
+    expect(response.status).toBe(400);
+    expect(chatCalls).toHaveLength(0);
+  });
+
+  it("rejects an effort the model does not support", async () => {
+    const response = await postChat({
+      messages: [{ role: "user", content: "Hello" }],
+      forwardedProps: { effort: "extreme" },
+    });
+    expect(response.status).toBe(400);
+    expect(chatCalls).toHaveLength(0);
+  });
+
+  it("rejects an effort the chosen model lacks even if another model has it", async () => {
+    const response = await postChat({
+      messages: [{ role: "user", content: "Hello" }],
+      forwardedProps: { model: "@cf/openai/gpt-oss-120b", effort: "max" },
+    });
+    expect(response.status).toBe(400);
+    expect(chatCalls).toHaveLength(0);
+  });
+
+  it("passes an allowlisted model and a supported effort through to chat()", async () => {
+    const response = await postChat({
+      messages: [{ role: "user", content: "Hello" }],
+      forwardedProps: { model: "@cf/openai/gpt-oss-120b", effort: "medium" },
+    });
+    expect(response.status).toBe(200);
+    await response.text();
+    expect(chatCalls[0]?.reasoning).toBe("medium");
+    expect(JSON.stringify(chatCalls[0]?.adapter)).toContain("gpt-oss-120b");
+  });
+
+  it("sends no reasoning when the client gives no effort", async () => {
+    await (await postChat({ messages: [{ role: "user", content: "Hello" }] })).text();
+    expect(chatCalls[0]?.reasoning).toBeUndefined();
+  });
+
   it("uses stored history, not the client's copy, for a persisted conversation", async () => {
     const forwardedProps = { conversationId: `c-${crypto.randomUUID()}` };
     await (

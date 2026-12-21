@@ -1,4 +1,4 @@
-import type { AnyTextAdapter, StreamChunk } from "@tanstack/ai";
+import type { AnyTextAdapter, ReasoningLevel, StreamChunk } from "@tanstack/ai";
 import { type Env, Hono } from "hono";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { z } from "zod";
@@ -7,7 +7,13 @@ import type { ChatTurn, HistoryStore } from "../types.js";
 
 // Never call a real model: chat() streams a fixed reply and records its input.
 const calls = vi.hoisted(
-  () => [] as { adapter: unknown; systemPrompts?: string[]; messages: ChatTurn[] }[],
+  () =>
+    [] as {
+      adapter: unknown;
+      systemPrompts?: string[];
+      messages: ChatTurn[];
+      reasoning?: string;
+    }[],
 );
 vi.mock("@tanstack/ai", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@tanstack/ai")>()),
@@ -28,8 +34,13 @@ const requestSchema = z.object({
   messages: z
     .array(z.object({ role: z.enum(["user", "assistant"]), content: z.string().min(1) }))
     .min(1),
-  model: z.string().optional(),
-  forwardedProps: z.object({ conversationId: z.string().optional() }).optional(),
+  forwardedProps: z
+    .object({
+      conversationId: z.string().optional(),
+      model: z.string().optional(),
+      effort: z.string().optional(),
+    })
+    .optional(),
 });
 
 interface TestEnv extends Env {
@@ -52,7 +63,12 @@ function memoryStore(initial: ChatTurn[] = []) {
 }
 
 function buildApp(
-  options: { history?: HistoryStore; maxContextChars?: number; withHistory?: boolean } = {},
+  options: {
+    history?: HistoryStore;
+    maxContextChars?: number;
+    withHistory?: boolean;
+    withReasoning?: boolean;
+  } = {},
 ) {
   const adapterArgs: (string | undefined)[] = [];
   const historyIds: string[] = [];
@@ -65,6 +81,9 @@ function buildApp(
       adapterArgs.push(model);
       return ADAPTER;
     },
+    ...(options.withReasoning
+      ? { reasoning: (_c, req) => req.forwardedProps?.effort as ReasoningLevel | undefined }
+      : {}),
     ...(options.withHistory === false
       ? {}
       : {
@@ -100,7 +119,10 @@ beforeEach(() => {
 describe("POST /chat (not persisted)", () => {
   it("streams the reply, with the server's system prompt and the chosen adapter", async () => {
     const { app, adapterArgs } = buildApp();
-    const res = await post(app, { messages: [user("Hello")], model: "some-model" });
+    const res = await post(app, {
+      messages: [user("Hello")],
+      forwardedProps: { model: "some-model" },
+    });
     expect(res.status).toBe(200);
     expect(await res.text()).toContain("Hi there");
     expect(adapterArgs).toEqual(["some-model"]);
@@ -108,6 +130,25 @@ describe("POST /chat (not persisted)", () => {
     expect(calls[0]?.adapter).toBe(ADAPTER);
     expect(calls[0]?.systemPrompts).toEqual(["Be brief."]);
     expect(calls[0]?.messages).toEqual([user("Hello")]);
+  });
+
+  it("passes the accessor's reasoning level to chat()", async () => {
+    const { app } = buildApp({ withReasoning: true });
+    await (
+      await post(app, { messages: [user("Hello")], forwardedProps: { effort: "max" } })
+    ).text();
+    expect(calls[0]?.reasoning).toBe("max");
+  });
+
+  it("sends no reasoning when the accessor is omitted or returns nothing", async () => {
+    const plain = buildApp();
+    await (
+      await post(plain.app, { messages: [user("Hello")], forwardedProps: { effort: "max" } })
+    ).text();
+    const withAccessor = buildApp({ withReasoning: true });
+    await (await post(withAccessor.app, { messages: [user("Hello")] })).text();
+    expect(calls).toHaveLength(2);
+    for (const call of calls) expect("reasoning" in call).toBe(false);
   });
 
   it("trims the client's history to the budget, keeping the newest turn", async () => {

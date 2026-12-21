@@ -22,7 +22,7 @@ Without `runWorkerFirst`, ALL non-file requests (including `/api/*`) return the 
 - **Streaming**: `chat()` returns a stream, `toHttpResponse()` converts it. On the client, `useChat({ connection: fetchHttpStream("/api/ai/chat") })`
 - **Text parts**: `TextPart` has `.content` (not `.text`)
 - **Gateway routing**: chat and the agent Workflow pass `binding: env.AI` and `gateway: { id: env.AI_GATEWAY_ID, metadata: { userId, ... } }` so AI Gateway spend limits can scope per user. Locally `apps/api/.dev.vars` sets `AI_GATEWAY_ID=default`
-- **Model allowlist**: `ALLOWED_MODELS` / `DEFAULT_MODEL` in `packages/shared/src/schemas/chat.ts`. Never accept arbitrary model strings from clients
+- **Model allowlist**: `ALLOWED_MODELS` / `DEFAULT_MODEL` in `packages/shared/src/schemas/chat.ts`, with display metadata and supported reasoning efforts per model in `CHAT_MODELS`. Model and effort travel in `forwardedProps` (where `useChat` sends them; a top-level `model` is ignored) and `ChatRequestSchema` rejects ids outside the allowlist and efforts the model lacks. Never accept arbitrary model strings from clients
 - **System prompts are server-owned**: `CHAT_SYSTEM_PROMPT` stays in the app (`routes/ai.ts`) and is passed to `createChatRoutes()` from `@cf-ai-spa/ai-chat` (`packages/ai-chat/AGENTS.md`), which owns the route, never the prompt. `ChatRequestSchema` rejects client `"system"` messages and drops the other AG-UI wire roles the client echoes back (`reasoning`, `tool`, `activity`)
 - **Cost caps**: `MAX_MESSAGE_CHARS` / `MAX_WIRE_MESSAGES` / `MAX_CONTEXT_CHARS` in `chat.ts`. The rate limiter counts requests, not tokens; `fitToBudget()` (`packages/ai-chat/src/context.ts`) trims history to `MAX_CONTEXT_CHARS` as a sliding window
 - **Persisted conversations**: with a `conversationId`, the Conversation DO's history is authoritative and only the client's new user turn is used, so clients can't rewrite earlier turns
@@ -67,6 +67,9 @@ Auth uses Better Auth, running in the Worker (wiring in `apps/api/AGENTS.md`). T
 - AI Elements are exported via `@cf-ai-spa/ui/ai-elements` (separate subpath to keep streamdown/shiki out of the main entry chunk)
 - Use `React.ComponentProps<>` for prop types (React 19 ref forwarding)
 - Use shadcn color tokens: `bg-primary`, `text-muted-foreground`, `border-border`, etc.
+<!-- @feature:chat-demo:begin -->
+- The `/chat` demo lives in `apps/web/src/features/chat/` (page, messages, prompt, settings hook, context meter) plus the thin `routes/chat.tsx`. It sends `{ model, effort }` in `sendMessage(content, { body })` on every message. The `chat-demo` feature removes it; the chat API and the ai-elements stay
+<!-- @feature:chat-demo:end -->
 - Dark mode uses the `.dark` class on `<html>`, toggled by the theme button
 
 ### Testing

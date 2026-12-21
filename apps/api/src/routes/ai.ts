@@ -1,6 +1,7 @@
 import { exports } from "cloudflare:workers";
 import { createChatRoutes } from "@cf-ai-spa/ai-chat";
 import { ChatRequestSchema, DEFAULT_MODEL, MAX_CONTEXT_CHARS } from "@cf-ai-spa/shared";
+import type { ReasoningLevel } from "@tanstack/ai";
 import { createCloudflareText } from "@tanstack/ai-cloudflare";
 import { conversationName } from "../durable-objects/conversation.js";
 import type { Env } from "../env.js";
@@ -31,6 +32,8 @@ export const aiRoutes = createChatRoutes<Env, typeof ChatRequestSchema>({
       defaultHeaders: { "x-session-affinity": userId },
     });
   },
+  // Reasoning effort travels in forwardedProps; the schema checked it against the model's levels.
+  reasoning: (_c, req) => req.forwardedProps?.effort as ReasoningLevel | undefined,
   // One Conversation Durable Object per user and conversation holds the persisted history.
   history: (c, conversationId) => {
     const conversation = exports.Conversation.getByName(

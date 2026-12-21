@@ -11,7 +11,7 @@ Streaming chat route over TanStack AI, with optional persisted history. Private 
 | `persistAssistantReply(stream, store)` | Passes chunks through, then saves the assistant's text once when the stream completes |
 | `ChatTurn`, `ChatRequest`, `HistoryStore` | `{ role: "user" \| "assistant"; content }`, the shape the request schema must produce, and `{ list(), append(turns) }` |
 
-`createChatRoutes` options: `requestSchema` (app-owned zod schema: size caps, model allowlist, rejects client `"system"` messages; its output must match `ChatRequest`), `systemPrompt` (server-owned), `adapter(c, model)` (any TanStack AI text adapter), `maxContextChars`, and optional `history(c, conversationId)`. With `history` and a `forwardedProps.conversationId`, the stored history is authoritative and only the client's new user turn is used (the user turn is saved before streaming, the reply after).
+`createChatRoutes` options: `requestSchema` (app-owned zod schema: size caps, model allowlist, rejects client `"system"` messages; its output must match `ChatRequest`), `systemPrompt` (server-owned), `adapter(c, model)` (any TanStack AI text adapter; `model` is `forwardedProps.model`, which `useChat` sends via `sendMessage(..., { body })`), optional `reasoning(c, request)` (the `ReasoningLevel` passed to `chat()`, e.g. from `forwardedProps.effort`; omitted means the model's own default), `maxContextChars`, and optional `history(c, conversationId)`. With `history` and a `forwardedProps.conversationId`, the stored history is authoritative and only the client's new user turn is used (the user turn is saved before streaming, the reply after).
 
 ## Wiring (see `apps/api/src/routes/ai.ts`)
 
@@ -20,6 +20,7 @@ export const aiRoutes = createChatRoutes<Env, typeof ChatRequestSchema>({
   requestSchema: ChatRequestSchema,
   systemPrompt: CHAT_SYSTEM_PROMPT,
   maxContextChars: MAX_CONTEXT_CHARS,
+  reasoning: (_c, req) => req.forwardedProps?.effort as ReasoningLevel | undefined,
   adapter: (c, model) => createWorkersAiChat(model ?? DEFAULT_MODEL, { binding: c.env.AI.gateway(c.env.AI_GATEWAY_ID), ... }),
   history: (c, id) => { const stub = c.env.CONVERSATION.getByName(...); return { list: () => stub.list(), append: (t) => stub.append(t) }; },
 });

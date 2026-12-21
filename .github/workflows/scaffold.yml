@@ -29,10 +29,11 @@ jobs:
           # `features` lists what to KEEP. Removing the sandbox also removes agent tasks.
           - { name: all features, features: all }
           - { name: no features, features: none }
-          - { name: without sandbox, features: "agent-tasks,email,social-login" }
-          - { name: without agent tasks, features: "sandbox,email,social-login" }
-          - { name: without email, features: "sandbox,agent-tasks,social-login" }
-          - { name: without social login, features: "sandbox,agent-tasks,email" }
+          - { name: without sandbox, features: "agent-tasks,email,social-login,chat-demo" }
+          - { name: without agent tasks, features: "sandbox,email,social-login,chat-demo" }
+          - { name: without email, features: "sandbox,agent-tasks,social-login,chat-demo" }
+          - { name: without social login, features: "sandbox,agent-tasks,email,chat-demo" }
+          - { name: without chat demo, features: "sandbox,agent-tasks,email,social-login" }
     steps:
       # Actions are pinned to commit SHAs (tags can be moved); Dependabot keeps them current.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

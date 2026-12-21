@@ -52,6 +52,7 @@ Four parts of the template are optional. `--features` lists the ones to **keep**
 | `agent-tasks` | Durable generate, run and save tasks: the `AgentTaskWorkflow` and `/api/tasks`. | `sandbox` |
 | `email` | Verification and password-reset emails through the Email Service binding. | none |
 | `social-login` | GitHub and Google sign-in, enabled when their credentials are set. | none |
+| `chat-demo` | The `/chat` page with its nav and home links. The chat API and the shared AI components stay. | none |
 
 ```bash
 pnpm customize --name acme-chat --features email

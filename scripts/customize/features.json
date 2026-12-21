@@ -231,6 +231,35 @@
           "replacement": ""
         }
       ]
+    },
+    "chat-demo": {
+      "title": "Chat demo page",
+      "description": "The /chat page (prompt input, model and effort pickers, reasoning display) and its links. The chat API and the shared AI components stay.",
+      "dependsOn": [],
+      "delete": ["apps/web/src/features/chat", "apps/web/src/routes/chat.tsx"],
+      "removeLines": [
+        {
+          "file": "docs/go-live.md",
+          "pattern": "^- In the browser, `https://cf-ai-spa-staging\\.<subdomain>\\.workers\\.dev/chat` redirects"
+        }
+      ],
+      "replacements": [
+        {
+          "file": "apps/web/src/routes/index.tsx",
+          "pattern": "createFileRoute, Link }",
+          "replacement": "createFileRoute }"
+        },
+        {
+          "file": "apps/web/src/routes/sign-in.tsx",
+          "pattern": "redirect = \"/chat\"",
+          "replacement": "redirect = \"/\""
+        },
+        {
+          "file": "README.md",
+          "pattern": "File-based routes \\(chat, sign-in",
+          "replacement": "File-based routes (sign-in"
+        }
+      ]
     }
   }
 }

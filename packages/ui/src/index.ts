@@ -9,8 +9,19 @@ export {
   CardHeader,
   CardTitle,
 } from "./components/card.js";
+export { Collapsible, CollapsibleContent, CollapsibleTrigger } from "./components/collapsible.js";
+export { HoverCard, HoverCardContent, HoverCardTrigger } from "./components/hover-card.js";
 export { Input } from "./components/input.js";
+export { Progress } from "./components/progress.js";
 export { ScrollArea, ScrollBar } from "./components/scroll-area.js";
+export {
+  Select,
+  SelectContent,
+  SelectGroup,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "./components/select.js";
 export { Separator } from "./components/separator.js";
 export { Textarea } from "./components/textarea.js";
 export { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "./components/tooltip.js";

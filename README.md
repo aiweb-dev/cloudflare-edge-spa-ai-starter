@@ -293,7 +293,7 @@ The chat endpoint at `/api/ai/chat` uses TanStack AI with the `@tanstack/ai-clou
 | `CodeSandbox` Durable Object + Container | One Linux container per user (Cloudflare-managed `cloudflare/debian-trixie`, Node 24, `lite`, **no Internet**). Runs `node -e <code>` with a 10s timeout and 64KB output cap, and stops after 5 minutes idle | `POST /api/sandbox/exec` `{ code }` |
 | `AgentTaskWorkflow` | Durable steps: **generate code** (AI, retried) → **run in sandbox** (not retried, since generated code may have side effects) → **save to conversation**. Task ids are prefixed with the owner's user id, which is used as the ownership check | `POST /api/tasks` `{ prompt, conversationId? }` → `GET /api/tasks/:id` |
 
-All of these require a session. Clients can only pick models in `ALLOWED_MODELS` (`packages/shared`).
+All of these require a session. Clients can only pick models in `ALLOWED_MODELS` (`packages/shared`), and send the model and reasoning effort in `forwardedProps`; `CHAT_MODELS` holds each model's label and supported effort levels.
 
 **Previews:** each `cf previews deploy --mode staging` gets its own Durable Object namespaces, but Workflows aren't created per preview. `AGENT_TASK` in a preview runs the **staging** Workflow code, so Workflow changes are first tested for real on staging.
 

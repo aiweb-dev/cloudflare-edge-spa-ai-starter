@@ -92,10 +92,11 @@ test("the scaffold workflow covers every combination of features once", async ()
   assert.deepEqual(cells, [
     "all",
     "none",
-    "agent-tasks,email,social-login",
-    "sandbox,email,social-login",
-    "sandbox,agent-tasks,social-login",
-    "sandbox,agent-tasks,email",
+    "agent-tasks,email,social-login,chat-demo",
+    "sandbox,email,social-login,chat-demo",
+    "sandbox,agent-tasks,social-login,chat-demo",
+    "sandbox,agent-tasks,email,chat-demo",
+    "sandbox,agent-tasks,email,social-login",
   ]);
 });
 

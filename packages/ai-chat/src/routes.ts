@@ -1,5 +1,5 @@
 import { validate } from "@cf-ai-spa/hono-kit";
-import { type AnyTextAdapter, chat, toHttpResponse } from "@tanstack/ai";
+import { type AnyTextAdapter, chat, type ReasoningLevel, toHttpResponse } from "@tanstack/ai";
 import { type Context, type Env, Hono } from "hono";
 import type { ZodType } from "zod";
 import { fitToBudget, persistAssistantReply } from "./context.js";
@@ -14,6 +14,9 @@ export interface ChatRoutesOptions<E extends Env, Schema extends ZodType<ChatReq
   // The TanStack AI text adapter for this request, e.g. Workers AI through an AI Gateway with
   // the user id as metadata. Any TanStack AI adapter works.
   adapter: (c: Context<E>, model: string | undefined) => AnyTextAdapter;
+  // Reasoning effort for this request, e.g. from `request.forwardedProps.effort`. Omit it (or
+  // return undefined) to leave the model's own default.
+  reasoning?: (c: Context<E>, request: ChatRequest) => ReasoningLevel | undefined;
   // Most characters of history sent to the model (a sliding window; the newest turn is kept).
   maxContextChars: number;
   // With it, a request carrying `forwardedProps.conversationId` is persisted: the stored
@@ -27,15 +30,17 @@ export interface ChatRoutesOptions<E extends Env, Schema extends ZodType<ChatReq
 export function createChatRoutes<E extends Env, Schema extends ZodType<ChatRequest>>(
   options: ChatRoutesOptions<E, Schema>,
 ) {
-  const { requestSchema, systemPrompt, adapter, maxContextChars, history } = options;
+  const { requestSchema, systemPrompt, adapter, maxContextChars, history, reasoning } = options;
 
   return new Hono<E>().post("/chat", validate("json", requestSchema), async (handlerContext) => {
     // Hono normalizes the env type inside handlers, which TypeScript cannot relate back to a
     // generic `E`; the accessors are typed with the app's `E`, so state that once here.
     const c = handlerContext as unknown as Context<E>;
-    const { messages, model, forwardedProps } = handlerContext.req.valid("json") as ChatRequest;
+    const request = handlerContext.req.valid("json") as ChatRequest;
+    const { messages, forwardedProps } = request;
     const conversationId = forwardedProps?.conversationId;
-    const chosen = adapter(c, model);
+    const chosen = adapter(c, forwardedProps?.model);
+    const level = reasoning?.(c, request);
     const run = (turns: ChatTurn[]) =>
       chat({
         adapter: chosen,
@@ -44,6 +49,7 @@ export function createChatRoutes<E extends Env, Schema extends ZodType<ChatReque
         threadId: conversationId ?? crypto.randomUUID(),
         systemPrompts: [systemPrompt],
         messages: fitToBudget(turns, maxContextChars),
+        ...(level ? { reasoning: level } : {}),
       });
 
     if (!conversationId || !history) {

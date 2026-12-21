@@ -10,8 +10,14 @@ export interface ChatTurn {
 // The last message is the user's new turn (the schema should guarantee it).
 export interface ChatRequest {
   messages: ChatTurn[];
-  model?: string | undefined;
-  forwardedProps?: { conversationId?: string | undefined } | undefined;
+  forwardedProps?:
+    | {
+        conversationId?: string | undefined;
+        // Per-message options from `useChat`. The app's schema allowlists both.
+        model?: string | undefined;
+        effort?: string | undefined;
+      }
+    | undefined;
 }
 
 // Durable conversation history, e.g. a Durable Object per user and conversation.
