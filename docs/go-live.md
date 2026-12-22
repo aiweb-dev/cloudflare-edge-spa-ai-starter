@@ -226,6 +226,51 @@ Notes:
    ```
 3. Delete the local secrets files (`~/cf-ai-spa-*.secrets.env`), or move them into a password manager.
 
+<!-- @feature:evals:begin -->
+## Export traces to Braintrust (optional)
+
+Workers Observability can forward this Worker's traces and logs to an OTLP destination. Nothing is exported until a destination is configured, and no vendor SDK runs in the Worker. Chat runs and agent steps show up as the `ai.chat` and `agent-task.*` log events; automatic traces carry no `ai.*` fields, so export **logs** as well as traces.
+
+1. In the Cloudflare dashboard, go to **Workers & Pages → Observability → Destinations** and create two OTLP destinations per environment ([Braintrust's OpenTelemetry guide](https://www.braintrust.dev/docs/integrations/sdk-integrations/opentelemetry)):
+   - Traces: endpoint `https://api.braintrust.dev/otel/v1/traces`
+   - Logs: endpoint `https://api.braintrust.dev/otel/v1/logs`
+   - Headers on both: `Authorization: Bearer <BRAINTRUST_API_KEY>` and `x-bt-parent: project_id:<project id>` (a project id survives a rename; `project_name:<name>` also works). The EU data plane uses `api-eu.braintrust.dev`.
+2. Put the destination names in the stage's `otlp` field in `apps/api/cloudflare.config.ts`, e.g. `otlp: { traces: ["braintrust-traces-staging"], logs: ["braintrust-logs-staging"] }`.
+3. Redeploy (`pnpm exec cf deploy --mode staging`, or no `--mode` for production).
+
+**Verify:** after one chat message, the trace and the `ai.chat` log record arrive in the Braintrust project. If the logs endpoint answers 404, check the path against Braintrust's current docs.
+
+Notes:
+- Trace sampling is unchanged (`traceSampling`: 10% production, 100% staging); logs are exported at the existing log sampling rate.
+- Events contain metadata only unless you set `aiTelemetryContent: "on"` for that stage. Turn it on only after deciding that user messages and replies may leave Cloudflare for Braintrust; they are truncated and redacted, not anonymised.
+<!-- @feature:evals:end -->
+
+<!-- @feature:evals:begin -->
+## Chat evals in CI (optional)
+
+`pnpm run eval` (see [`apps/evals/README.md`](../apps/evals/README.md)) runs versioned chat cases against real Workers AI. The `Evals` workflow (`.github/workflows/evals.yml`) runs the same suite in GitHub Actions. Every run is **billed**, so nothing runs by default.
+
+1. Create a Cloudflare API token with **Workers AI: Read** and **AI Gateway: Run** (Account permissions). Use the staging gateway for evals (§2.3), so eval spend stays out of production's spend limits. Eval requests carry `userId: eval` and `source: eval` gateway metadata.
+2. In the repository settings, add the secrets `EVALS_CLOUDFLARE_API_TOKEN` (the token from step 1; a separate name so a deploy token is never exposed to pull request code) and `CLOUDFLARE_ACCOUNT_ID`, and the variable `AI_GATEWAY_ID` (for example `cf-ai-spa-staging`).
+3. **Manual run:** Actions → Evals → Run workflow. The per-case results are in the job summary and in the `eval-results` artifact.
+4. **Pull request check (opt-in):** set the repository variable `EVALS_ON_PR` to `true`. A pull request that changes the chat system prompt (`apps/api/src/prompts.ts`), the model allowlist or context budget (`packages/shared/src/schemas/chat.ts`, `packages/ai-chat/src/context.ts`) or `apps/evals/**` is then evaluated on the base and on the pull request, and one comment shows the before/after pass rate per model and which cases changed. It never gates the merge. Delete the variable to turn it off.
+
+Notes:
+- The check runs on `pull_request`, never `pull_request_target`. Pull requests from forks get no secrets, so the check is skipped with a notice instead of failing.
+- Each PR run evaluates twice (base and head). Replies are cached between runs, so a repeat run on the same PR only pays for cases that changed.
+- The default `CI` workflow never calls a model and needs none of these secrets.
+
+## Review production chat traces in Braintrust (optional)
+
+Offline evals use fixed cases. To review what users really asked, set up the trace export in [Export traces to Braintrust](#export-traces-to-braintrust-optional) first, then in Braintrust:
+
+1. Open the project that receives the traces and filter to the chat runs (`ai.chat` events).
+2. Create a **review queue** for human review of sampled conversations (thumbs, tags and notes per trace).
+3. Add an **online scorer** (for example an LLM-as-judge rubric) with a sampling rate, so a fraction of live traffic is scored automatically. Sampling and scoring happen in Braintrust, so they cost nothing in the Worker.
+
+There is no Braintrust SDK and no Braintrust key in the Worker or in `apps/evals`; the only credential is the OTLP destination's header. Offline eval results are not uploaded to Braintrust: use `pnpm run eval:view` and the pull request comment for those. Traces contain metadata only unless `aiTelemetryContent` is `"on"` for that stage, so review queues then show no message text.
+<!-- @feature:evals:end -->
+
 ## Troubleshooting
 
 | Symptom | Cause | Fix |

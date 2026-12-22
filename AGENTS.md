@@ -23,11 +23,23 @@ Without `runWorkerFirst`, ALL non-file requests (including `/api/*`) return the 
 - **Text parts**: `TextPart` has `.content` (not `.text`)
 - **Gateway routing**: chat and the agent Workflow pass `binding: env.AI` and `gateway: { id: env.AI_GATEWAY_ID, metadata: { userId, ... } }` so AI Gateway spend limits can scope per user. Locally `apps/api/.dev.vars` sets `AI_GATEWAY_ID=default`
 - **Model allowlist**: `ALLOWED_MODELS` / `DEFAULT_MODEL` in `packages/shared/src/schemas/chat.ts`, with display metadata and supported reasoning efforts per model in `CHAT_MODELS`. Model and effort travel in `forwardedProps` (where `useChat` sends them; a top-level `model` is ignored) and `ChatRequestSchema` rejects ids outside the allowlist and efforts the model lacks. Never accept arbitrary model strings from clients
-- **System prompts are server-owned**: `CHAT_SYSTEM_PROMPT` stays in the app (`routes/ai.ts`) and is passed to `createChatRoutes()` from `@cf-ai-spa/ai-chat` (`packages/ai-chat/AGENTS.md`), which owns the route, never the prompt. `ChatRequestSchema` rejects client `"system"` messages and drops the other AG-UI wire roles the client echoes back (`reasoning`, `tool`, `activity`)
+- **System prompts are server-owned**: `CHAT_SYSTEM_PROMPT` stays in the app (`apps/api/src/prompts.ts`, an import-free module so Node tooling can load it; `routes/ai.ts` re-exports it) and is passed to `createChatRoutes()` from `@cf-ai-spa/ai-chat` (`packages/ai-chat/AGENTS.md`), which owns the route, never the prompt. `ChatRequestSchema` rejects client `"system"` messages and drops the other AG-UI wire roles the client echoes back (`reasoning`, `tool`, `activity`)
 - **Cost caps**: `MAX_MESSAGE_CHARS` / `MAX_WIRE_MESSAGES` / `MAX_CONTEXT_CHARS` in `chat.ts`. The rate limiter counts requests, not tokens; `fitToBudget()` (`packages/ai-chat/src/context.ts`) trims history to `MAX_CONTEXT_CHARS` as a sliding window
+- **Run telemetry**: each chat run emits an `ai.chat` event (model, usage, timing, outcome; no content unless `AI_TELEMETRY_CONTENT=on`), see `apps/api/AGENTS.md`
 - **Persisted conversations**: with a `conversationId`, the Conversation DO's history is authoritative and only the client's new user turn is used, so clients can't rewrite earlier turns
 
 <!-- @feature:sandbox:begin -->
+<!-- @feature:evals:begin -->
+### Evals
+
+`apps/evals` (`@cf-ai-spa/evals`) runs promptfoo outside the Worker and outside `pnpm test`; every run calls real, billed Workers AI through the gateway. `chat-run.ts` builds a request with the app's own pieces (`CHAT_SYSTEM_PROMPT` from `@cf-ai-spa/api/prompts`, `ChatRequestSchema`, `fitToBudget()`, `createCloudflareText` over REST), so a prompt, allowlist or budget change shows up in evals without editing them. The cases in `apps/evals/cases/` are illustrative examples for adopters to replace; don't treat them as product requirements. Details in `apps/evals/README.md`.
+
+- `pnpm eval` is deterministic only; the LLM judge (`eval:judge`) and red teaming (`eval:redteam`) are separate commands and configs so nothing graded runs by accident. Credentials are in `apps/evals/.env`, never `.dev.vars`
+- promptfoo can't share a providers file (it inlines the nested `file://provider.ts`), so each `promptfooconfig*.yaml` lists its models; `apps/evals` tests check they match and stay within `ALLOWED_MODELS`
+- The red-team config holds a copy of `CHAT_SYSTEM_PROMPT`; a test fails if it drifts
+- `.github/workflows/evals.yml` is manual, plus a PR check that stays off until the repository variable `EVALS_ON_PR` is `true`
+<!-- @feature:evals:end -->
+
 ### Package boundary
 
 Server feature packages under `packages/` (`hono-kit`, `auth`, `ai-chat`) are building blocks; `apps/api` is a composition of them. A package never imports an app's `Env`, binding names or optional-feature ids (`@feature:*`). It declares the minimal binding types it needs and the app passes bindings in through options or accessors (`rateLimit({ limiter: (c) => c.env.AI_RATE_LIMITER, ... })`). Package route factories are generic over the app's `Env` (the app passes it as the type argument, e.g. `createChatRoutes<Env, ...>`) and return Hono sub-apps, mounted in `apps/api/src/index.ts` with `.route()` so `AppType` inference is unchanged. `pnpm lint` enforces this: a Biome `noRestrictedImports` override for `packages/**`, plus `scripts/check-package-boundaries.ts` for `package.json` dependencies and relative imports into `apps/`.

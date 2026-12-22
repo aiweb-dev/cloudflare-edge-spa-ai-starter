@@ -44,7 +44,7 @@ The rename is idempotent. Running it again with the same name reports `Nothing t
 
 ## Choose features
 
-Four parts of the template are optional. `--features` lists the ones to **keep**: a comma-separated list, `all` (the default) or `none`.
+Six parts of the template are optional. `--features` lists the ones to **keep**: a comma-separated list, `all` (the default) or `none`.
 
 | Feature | What it is | Depends on |
 |---|---|---|
@@ -53,6 +53,7 @@ Four parts of the template are optional. `--features` lists the ones to **keep**
 | `email` | Verification and password-reset emails through the Email Service binding. | none |
 | `social-login` | GitHub and Google sign-in, enabled when their credentials are set. | none |
 | `chat-demo` | The `/chat` page with its nav and home links. The chat API and the shared AI components stay. | none |
+| `evals` | LLM evals and trace export: `apps/evals` (promptfoo chat evals through your AI Gateway, `pnpm eval`, an opt-in judge and red team), the `Evals` workflow, and the optional OTLP export of traces and logs to a destination such as Braintrust. AI run telemetry stays. | none |
 
 ```bash
 pnpm customize --name acme-chat --features email

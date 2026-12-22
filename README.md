@@ -134,6 +134,12 @@ The Worker's inspector listens on port 9229.
 - **DevTools**: open http://localhost:9229/json and follow the `devtoolsFrontendUrl` link.
 - **VS Code**: with `pnpm dev` running, choose **Attach to Worker** in Run and Debug (`.vscode/launch.json`), or run `pnpm dev` in a JavaScript Debug Terminal and it attaches by itself.
 
+<!-- @feature:evals:begin -->
+### LLM evals
+
+`pnpm run eval` runs versioned chat cases (examples to replace with your app's own) against allowlisted Workers AI models through your AI Gateway, using the app's real system prompt, validation and context trimming, and opens in promptfoo's local viewer (`pnpm run eval:view`). It is separate from `pnpm test`, which never calls a model. Evals are **billed** and need a Cloudflare API token in `apps/evals/.env`; `pnpm run eval:judge` (model-graded checks) and `pnpm run eval:redteam` cost more and are opt-in. Details, caching and adding cases: [`apps/evals/README.md`](apps/evals/README.md).
+<!-- @feature:evals:end -->
+
 ## Project Structure
 
 ```
@@ -152,6 +158,7 @@ cf-ai-spa/
 │   │       ├── routes/         # API route handlers
 │   │       ├── durable-objects/# Conversation (chat history)
 │   │       └── workflows/      # AgentTaskWorkflow
+│   ├── evals/                  # promptfoo chat evals (provider, cases, configs)
 │   └── web/                    # React SPA
 │       └── src/
 │           ├── main.tsx        # React entry
@@ -183,6 +190,7 @@ cf-ai-spa/
 | `pnpm run lint:fix` | Auto-fix lint issues |
 | `pnpm run format` | Format all files |
 | `pnpm run test` | Run all tests |
+| `pnpm run eval` | Run the chat evals against real, billed Workers AI (`eval:view`, `eval:judge`, `eval:redteam`: see LLM evals) |
 | `pnpm run deploy` | Build and deploy production |
 | `pnpm run deploy:staging` | Build and deploy staging |
 | `pnpm run preview` | Build and preview locally |

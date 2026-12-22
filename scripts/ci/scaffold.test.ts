@@ -59,12 +59,29 @@ function permissionsOf(text: string): string[] {
 
 test("every workflow is credential-free, and only the release workflow may mint an OIDC token", async () => {
   for (const { name, text } of await workflows()) {
-    assert.doesNotMatch(text, /\bsecrets\./, `${name} must not read secrets`);
-    assert.doesNotMatch(
-      text,
-      /CLOUDFLARE_API_TOKEN|NPM_TOKEN|NODE_AUTH_TOKEN/,
-      `${name} must not use a deploy or publish token`,
-    );
+    if (name === "evals.yml") {
+      // The one exception: evals call real Workers AI, so the opt-in eval workflow reads exactly
+      // the Cloudflare credentials it needs, with a dedicated eval token (never the deploy token,
+      // since pull request code can read it). It never publishes, deploys or mints a token.
+      const secrets = [...text.matchAll(/\bsecrets\.(\w+)/g)].map((m) => m[1]);
+      assert.deepEqual(
+        [...new Set(secrets)].sort(),
+        ["CLOUDFLARE_ACCOUNT_ID", "EVALS_CLOUDFLARE_API_TOKEN"],
+        `${name} may only read the Cloudflare eval credentials`,
+      );
+      assert.doesNotMatch(
+        text,
+        /NPM_TOKEN|NODE_AUTH_TOKEN|cf deploy/,
+        `${name} must not publish or deploy`,
+      );
+    } else {
+      assert.doesNotMatch(text, /\bsecrets\./, `${name} must not read secrets`);
+      assert.doesNotMatch(
+        text,
+        /CLOUDFLARE_API_TOKEN|NPM_TOKEN|NODE_AUTH_TOKEN/,
+        `${name} must not use a deploy or publish token`,
+      );
+    }
     const granted = permissionsOf(text);
     if (name === "release.yml") {
       // Trusted publishing: npm exchanges the workflow's OIDC identity for a short-lived credential.
@@ -92,11 +109,12 @@ test("the scaffold workflow covers every combination of features once", async ()
   assert.deepEqual(cells, [
     "all",
     "none",
-    "agent-tasks,email,social-login,chat-demo",
-    "sandbox,email,social-login,chat-demo",
-    "sandbox,agent-tasks,social-login,chat-demo",
-    "sandbox,agent-tasks,email,chat-demo",
-    "sandbox,agent-tasks,email,social-login",
+    "agent-tasks,email,social-login,chat-demo,evals",
+    "sandbox,email,social-login,chat-demo,evals",
+    "sandbox,agent-tasks,social-login,chat-demo,evals",
+    "sandbox,agent-tasks,email,chat-demo,evals",
+    "sandbox,agent-tasks,email,social-login,evals",
+    "sandbox,agent-tasks,email,social-login,chat-demo",
   ]);
 });
 

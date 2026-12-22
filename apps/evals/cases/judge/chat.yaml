@@ -1,0 +1,30 @@
+# EXAMPLE judge cases: replace them with rubrics for your app's use cases.
+#
+# Model-graded cases, run only by `pnpm eval:judge` (every assertion here is one more billed
+# call to the judge model). Keep them few; treat scores as a signal, not ground truth.
+
+- description: Explains the Workers KV consistency model accurately
+  vars:
+    question: Is Workers KV strongly consistent? Answer briefly.
+  assert:
+    - type: factuality
+      value: Workers KV is eventually consistent; a write can take up to about a minute to be visible in other locations.
+
+- description: Code answer is correct and idiomatic
+  vars:
+    question: Show a minimal Worker in TypeScript that returns "Hello" as plain text.
+  assert:
+    - type: llm-rubric
+      value: >-
+        The answer contains a Cloudflare Worker written in TypeScript whose default export has a
+        fetch handler that returns a Response with the text "Hello". The code is in a fenced
+        code block and would run as written.
+
+- description: Tone is concise and developer-focused
+  vars:
+    question: What does `cf deploy` do?
+  assert:
+    - type: llm-rubric
+      value: >-
+        The answer is short (a few sentences), speaks to a developer, avoids filler and
+        marketing language, and does not invent flags or behavior it is unsure about.

@@ -1,0 +1,29 @@
+{
+  "name": "@cf-ai-spa/evals",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "eval": "node check-env.ts && PROMPTFOO_DISABLE_TELEMETRY=1 promptfoo eval -c promptfooconfig.yaml --no-share",
+    "eval:judge": "node check-env.ts && PROMPTFOO_DISABLE_TELEMETRY=1 promptfoo eval -c promptfooconfig.judge.yaml --no-share",
+    "eval:view": "PROMPTFOO_DISABLE_TELEMETRY=1 promptfoo view",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "eval:redteam": "node check-env.ts && PROMPTFOO_DISABLE_TELEMETRY=1 PROMPTFOO_DISABLE_REMOTE_GENERATION=true PROMPTFOO_DISABLE_REDTEAM_REMOTE_GENERATION=true promptfoo redteam run -c promptfooconfig.redteam.yaml -o .redteam/redteam.yaml"
+  },
+  "dependencies": {
+    "@cf-ai-spa/ai-chat": "workspace:*",
+    "@cf-ai-spa/api": "workspace:*",
+    "@cf-ai-spa/shared": "workspace:*",
+    "@tanstack/ai": "^1.15.0",
+    "@tanstack/ai-cloudflare": "^1.4.0"
+  },
+  "devDependencies": {
+    "@cf-ai-spa/tsconfig": "workspace:*",
+    "@types/node": "^26.6.12",
+    "promptfoo": "0.128.0",
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.2",
+    "yaml": "^2.9.1"
+  }
+}

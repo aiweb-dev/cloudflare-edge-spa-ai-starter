@@ -84,7 +84,8 @@
         "apps/api/src/workflows/agent-task.ts",
         "apps/api/src/routes/tasks.ts",
         "apps/api/src/__tests__/agent.test.ts",
-        "packages/shared/src/schemas/agent.ts"
+        "packages/shared/src/schemas/agent.ts",
+        "apps/api/src/__tests__/agent-telemetry.test.ts"
       ],
       "removeLines": [
         {
@@ -117,7 +118,7 @@
         },
         {
           "file": "README.md",
-          "pattern": "^\u2502   \u2502       \u2514\u2500\u2500 workflows/ "
+          "pattern": "^│   │       └── workflows/ "
         },
         {
           "file": "apps/api/AGENTS.md",
@@ -260,6 +261,27 @@
           "replacement": "File-based routes (sign-in"
         }
       ]
+    },
+    "evals": {
+      "title": "Evals and trace export",
+      "description": "Optional OTLP export of Workers traces and logs (for example to Braintrust) and the LLM eval harness. AI run telemetry itself stays.",
+      "dependsOn": [],
+      "delete": ["apps/evals", ".github/workflows/evals.yml"],
+      "removeLines": [
+        {
+          "file": "package.json",
+          "pattern": "^\\s*\"eval(:[a-z]+)?\":"
+        },
+        {
+          "file": "README.md",
+          "pattern": "^\\| `pnpm run eval` \\|"
+        },
+        {
+          "file": "README.md",
+          "pattern": "^│   ├── evals/ "
+        }
+      ],
+      "replacements": []
     }
   }
 }

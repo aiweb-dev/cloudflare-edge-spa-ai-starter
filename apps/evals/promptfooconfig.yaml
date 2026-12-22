@@ -1,0 +1,45 @@
+# yaml-language-server: $schema=https://promptfoo.dev/config-schema.json
+# Deterministic chat evals: no model-graded assertions, so the only billed calls are the
+# replies themselves. Run with `pnpm eval`. Judge: promptfooconfig.judge.yaml.
+#
+# promptfoo's own TypeScript loader resolves the workspace packages' `.js` import
+# specifiers, so provider.ts needs no build step.
+description: Chat prompt evals (deterministic)
+prompts:
+  - "{{question}}"
+# Models compared (one column each). Every entry runs the app's real chat path (provider.ts):
+# server system prompt, context trimming, the allowlist check. Model ids and efforts must stay
+# in the chat allowlist (ALLOWED_MODELS / CHAT_MODELS in packages/shared); a test fails when
+# they drift, and when the judge/red-team configs list different models.
+# (promptfoo can't share this list through a file: it inlines the nested `file://provider.ts`.)
+providers:
+  - id: file://provider.ts
+    label: glm-5.3 (high)
+    config:
+      model: "@cf/zai-org/glm-5.3"
+      effort: high
+  - id: file://provider.ts
+    label: gpt-oss-20b (medium)
+    config:
+      model: "@cf/openai/gpt-oss-20b"
+      effort: medium
+  # More allowlisted models to compare; uncomment to add a column.
+  # - id: file://provider.ts
+  #   label: gpt-oss-120b (medium)
+  #   config:
+  #     model: "@cf/openai/gpt-oss-120b"
+  #     effort: medium
+  # - id: file://provider.ts
+  #   label: gemma-4-26b
+  #   config:
+  #     model: "@cf/google/gemma-4-26b-a4b-it"
+  # - id: file://provider.ts
+  #   label: glm-4.7-flash
+  #   config:
+  #     model: "@cf/zai-org/glm-4.7-flash"
+defaultTest:
+  assert:
+    - type: javascript
+      value: file://assertions/markdown.ts
+tests: file://cases/*.yaml
+sharing: false

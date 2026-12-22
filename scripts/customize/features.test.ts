@@ -63,6 +63,7 @@ test("the real manifest parses and its dependencies are known features", async (
     "email",
     "social-login",
     "chat-demo",
+    "evals",
   ]);
   assert.deepEqual(parsed.features["agent-tasks"]?.dependsOn, ["sandbox"]);
 });

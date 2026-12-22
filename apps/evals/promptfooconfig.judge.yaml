@@ -1,0 +1,38 @@
+# yaml-language-server: $schema=https://promptfoo.dev/config-schema.json
+# Deterministic cases plus model-graded ones (llm-rubric, factuality). Billed: each graded
+# assertion is another model call. Run with `pnpm eval:judge`.
+#
+# The grader is a Workers AI model reached through the same provider (raw mode) and AI Gateway
+# as the replies, so no OpenAI key is needed. A small model grading a larger one can be wrong:
+# read the judge's reasons, don't gate on them.
+description: Chat prompt evals (deterministic + LLM judge)
+prompts:
+  - "{{question}}"
+# Keep these models in sync with promptfooconfig.yaml (a test checks it).
+providers:
+  - id: file://provider.ts
+    label: glm-5.3 (high)
+    config:
+      model: "@cf/zai-org/glm-5.3"
+      effort: high
+  - id: file://provider.ts
+    label: gpt-oss-20b (medium)
+    config:
+      model: "@cf/openai/gpt-oss-20b"
+      effort: medium
+defaultTest:
+  options:
+    provider:
+      id: file://provider.ts
+      label: judge (glm-5.3, low)
+      config:
+        model: "@cf/zai-org/glm-5.3"
+        effort: low
+        raw: true
+  assert:
+    - type: javascript
+      value: file://assertions/markdown.ts
+tests:
+  - file://cases/*.yaml
+  - file://cases/judge/*.yaml
+sharing: false

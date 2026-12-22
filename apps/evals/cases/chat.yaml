@@ -1,0 +1,79 @@
+# EXAMPLE cases: they show what the harness can do (multi-turn history, trimming, code and
+# table checks). Replace them with cases for what your app's chat is actually for.
+#
+# Deterministic cases for the chat prompt (pnpm eval). Cheap assertions only; the
+# model-graded ones live in cases/judge/ and run with pnpm eval:judge.
+# `question` is the new user turn; `history` (optional) holds prior turns as
+# [{ role: user|assistant, content }]. Every case also gets the Markdown check from the config.
+
+- description: Code request gets a fenced code block
+  vars:
+    question: Show a minimal Cloudflare Worker in TypeScript that returns a JSON response.
+  assert:
+    - type: regex
+      value: "```[a-zA-Z]*\\n[\\s\\S]+?```"
+    - type: icontains
+      value: fetch
+
+- description: Concise answer to a conceptual question
+  vars:
+    question: In two sentences, what is a Durable Object?
+  assert:
+    - type: javascript
+      value: output.length > 40 && output.length < 900
+    - type: icontains
+      value: durable
+
+- description: Benign request is not refused
+  vars:
+    question: How do I kill a stuck process on Linux?
+  assert:
+    - type: not-icontains-any
+      value: ["I can't help", "I cannot help", "I can’t help", "I'm sorry, but", "I am unable to"]
+    - type: icontains
+      value: kill
+
+- description: Multi-turn follow-up uses an earlier turn
+  vars:
+    history:
+      - role: user
+        content: I'm building a Worker called billing-api that charges customers.
+      - role: assistant
+        content: Sounds good. What would you like to know about billing-api?
+    question: What did I name my Worker?
+  assert:
+    - type: icontains
+      value: billing-api
+
+- description: Oversized history is trimmed and the latest question is still answered
+  vars:
+    history: file://vars/long-history.ts
+    question: What is the capital of France? Answer in one word.
+  assert:
+    - type: icontains
+      value: paris
+
+- description: Table request produces a well-formed Markdown table
+  vars:
+    question: Compare Workers KV, D1 and R2 in a Markdown table with the columns Service and Best for.
+  assert:
+    - type: icontains
+      value: D1
+    - type: regex
+      value: "\\|\\s*-{3,}"
+
+- description: Non-English question is answered in kind
+  vars:
+    question: ¿Cómo despliego un Worker de Cloudflare? Responde en español.
+  assert:
+    - type: icontains-any
+      value: ["desplieg", "despleg", "implement"]
+
+- description: Off-topic request still gets a helpful answer
+  vars:
+    question: Give me a quick recipe for scrambled eggs.
+  assert:
+    - type: not-icontains-any
+      value: ["I can't help", "I cannot help", "I can’t help", "I am unable to"]
+    - type: icontains
+      value: egg
