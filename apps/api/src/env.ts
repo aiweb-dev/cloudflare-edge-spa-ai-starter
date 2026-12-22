@@ -18,6 +18,8 @@ export interface Env {
     // @feature:email:end
     ENVIRONMENT: "development" | "staging" | "production";
     AI_GATEWAY_ID: string;
+    // "on" adds chat content to ai.chat events (privacy: off by default)
+    AI_TELEMETRY_CONTENT: "off" | "on";
     // Comma-separated email domains allowed to sign up; empty = open sign-up
     AUTH_ALLOWED_EMAIL_DOMAINS?: string;
     // @feature:email:begin

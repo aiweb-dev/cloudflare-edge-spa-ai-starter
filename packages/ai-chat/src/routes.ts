@@ -1,9 +1,15 @@
 import { validate } from "@cf-ai-spa/hono-kit";
-import { type AnyTextAdapter, chat, type ReasoningLevel, toHttpResponse } from "@tanstack/ai";
+import {
+  type AnyTextAdapter,
+  type ChatMiddleware,
+  chat,
+  type ReasoningLevel,
+  toHttpResponse,
+} from "@tanstack/ai";
 import { type Context, type Env, Hono } from "hono";
 import type { ZodType } from "zod";
 import { fitToBudget, persistAssistantReply } from "./context.js";
-import type { ChatRequest, ChatTurn, HistoryStore } from "./types.js";
+import type { ChatRequest, ChatRunInfo, ChatTurn, HistoryStore } from "./types.js";
 
 export interface ChatRoutesOptions<E extends Env, Schema extends ZodType<ChatRequest>> {
   // Validates the request body. The app owns it: size caps, the model allowlist, which wire
@@ -22,6 +28,11 @@ export interface ChatRoutesOptions<E extends Env, Schema extends ZodType<ChatReq
   // With it, a request carrying `forwardedProps.conversationId` is persisted: the stored
   // history is authoritative and only the client's new turn is used.
   history?: (c: Context<E>, conversationId: string) => HistoryStore;
+  // TanStack AI middleware for the run, built per request, e.g. to record usage, timing and
+  // the outcome. `run` describes what is about to be sent. When the client cancels the response
+  // body the run is aborted, so the middleware's `onAbort` fires. The package never imports a
+  // logger: what the middleware does with the run is the app's business.
+  middleware?: (c: Context<E>, run: ChatRunInfo) => ChatMiddleware[];
 }
 
 // `POST /chat`: streams a reply (TanStack AI over HTTP). Mount it with `.route("/api/ai", ...)`
@@ -30,7 +41,8 @@ export interface ChatRoutesOptions<E extends Env, Schema extends ZodType<ChatReq
 export function createChatRoutes<E extends Env, Schema extends ZodType<ChatRequest>>(
   options: ChatRoutesOptions<E, Schema>,
 ) {
-  const { requestSchema, systemPrompt, adapter, maxContextChars, history, reasoning } = options;
+  const { requestSchema, systemPrompt, adapter, maxContextChars, history, reasoning, middleware } =
+    options;
 
   return new Hono<E>().post("/chat", validate("json", requestSchema), async (handlerContext) => {
     // Hono normalizes the env type inside handlers, which TypeScript cannot relate back to a
@@ -41,19 +53,36 @@ export function createChatRoutes<E extends Env, Schema extends ZodType<ChatReque
     const conversationId = forwardedProps?.conversationId;
     const chosen = adapter(c, forwardedProps?.model);
     const level = reasoning?.(c, request);
-    const run = (turns: ChatTurn[]) =>
-      chat({
+    // Cancelling the response body aborts this controller, which ends the run through
+    // TanStack AI's abort path (`onAbort`, once).
+    const abortController = new AbortController();
+    const respond = (turns: ChatTurn[], persist?: HistoryStore) => {
+      const sent = fitToBudget(turns, maxContextChars);
+      const mw = middleware?.(c, {
+        ...(conversationId ? { conversationId } : {}),
+        ...(forwardedProps?.model ? { requestedModel: forwardedProps.model } : {}),
+        ...(level ? { reasoning: level } : {}),
+        newTurn: messages.at(-1)?.content ?? "",
+        turns: { total: turns.length, sent: sent.length },
+      });
+      const stream = chat({
         adapter: chosen,
         stream: true,
         // TanStack AI 1.x requires a thread id. It is server-owned, never taken from the client.
         threadId: conversationId ?? crypto.randomUUID(),
         systemPrompts: [systemPrompt],
-        messages: fitToBudget(turns, maxContextChars),
+        messages: sent,
+        abortController,
         ...(level ? { reasoning: level } : {}),
+        ...(mw?.length ? { middleware: mw } : {}),
       });
+      return toHttpResponse(persist ? persistAssistantReply(stream, persist) : stream, {
+        abortController,
+      });
+    };
 
     if (!conversationId || !history) {
-      return toHttpResponse(run(messages));
+      return respond(messages);
     }
 
     // With a persisted conversation the stored history is authoritative: only the client's
@@ -64,6 +93,6 @@ export function createChatRoutes<E extends Env, Schema extends ZodType<ChatReque
     const stored = await store.list();
     await store.append(userTurn);
     const turns = [...stored.map(({ role, content }) => ({ role, content })), ...userTurn];
-    return toHttpResponse(persistAssistantReply(run(turns), store));
+    return respond(turns, store);
   });
 }

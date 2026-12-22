@@ -8,6 +8,10 @@ ENVIRONMENT=development
 # (set in cloudflare.config.ts — create those gateways in the dashboard: AI → AI Gateway).
 AI_GATEWAY_ID=default
 
+# "on" adds the user's message and the reply (truncated, redacted) to the ai.chat log event.
+# Leave it off unless you are debugging prompts locally.
+AI_TELEMETRY_CONTENT=off
+
 # Better Auth — generate a secret with: openssl rand -base64 32
 BETTER_AUTH_SECRET=replace-with-a-random-32-byte-secret
 # The origin the browser uses. In dev that's the Vite server, which proxies /api to cf dev.

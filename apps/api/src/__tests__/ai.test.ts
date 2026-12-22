@@ -8,7 +8,20 @@ vi.mock("@tanstack/ai", (orig) => import("./setup/mock-ai.js").then((m) => m.moc
 // The pool loads the Worker's modules before this file's mocks exist; re-import them.
 vi.resetModules();
 const { appFetch } = await import("./setup/app.js");
-const { chatCalls, MOCK_REPLY } = await import("./setup/mock-ai.js");
+const { chatBehavior, chatCalls, MOCK_REPLY } = await import("./setup/mock-ai.js");
+
+// Collect every emitted wide event (request events and `ai.chat` run events) through the
+// global drain, silencing the console.
+const events: Record<string, any>[] = [];
+const { initLogger } = await import("evlog");
+initLogger({
+  silent: true,
+  env: { service: "api" },
+  drain: (ctx) => {
+    events.push(ctx.event as Record<string, any>);
+  },
+});
+const aiEvents = () => events.filter((e) => e.operation === "ai.chat");
 
 let authedHeaders: Record<string, string>;
 
@@ -18,6 +31,8 @@ beforeAll(async () => {
 
 beforeEach(() => {
   chatCalls.length = 0;
+  events.length = 0;
+  delete chatBehavior.failWith;
 });
 
 const postChat = (body: unknown, headers = authedHeaders) =>
@@ -132,6 +147,69 @@ describe("POST /api/ai/chat", () => {
       { role: "assistant", content: MOCK_REPLY },
       { role: "user", content: "second" },
     ]);
+  });
+});
+
+describe("AI run telemetry", () => {
+  const hello = { messages: [{ role: "user", content: "Hello" }] };
+
+  it("emits one ai.chat event per reply, linked to the request event", async () => {
+    await (
+      await postChat({
+        ...hello,
+        forwardedProps: { effort: "medium", model: "@cf/openai/gpt-oss-120b" },
+      })
+    ).text();
+
+    const runs = aiEvents();
+    expect(runs).toHaveLength(1);
+    const requests = events.filter((e) => e.path === "/api/ai/chat");
+    expect(requests).toHaveLength(1);
+    expect(runs[0]?._parentRequestId).toBe(requests[0]?.requestId);
+    expect(runs[0]?.ai).toMatchObject({
+      model: "mock-model",
+      provider: "mock-provider",
+      effort: "medium",
+      outcome: "completed",
+      finishReason: "stop",
+      usage: { input: 7, output: 3, total: 10 },
+      turns: { total: 1, sent: 1, trimmed: 0 },
+    });
+    expect(runs[0]?.user?.id).toBeTypeOf("string");
+  });
+
+  it("records no prompt or reply text by default", async () => {
+    await (await postChat(hello)).text();
+    const run = aiEvents()[0];
+    expect(run?.ai.content).toBeUndefined();
+    expect(JSON.stringify(run)).not.toContain(MOCK_REPLY);
+    expect(JSON.stringify(run)).not.toContain(CHAT_SYSTEM_PROMPT);
+  });
+
+  it("records the new turn and the reply when AI_TELEMETRY_CONTENT is on", async () => {
+    const { env } = await import("cloudflare:workers");
+    const bindings = env as unknown as Record<string, unknown>;
+    const previous = bindings.AI_TELEMETRY_CONTENT;
+    bindings.AI_TELEMETRY_CONTENT = "on";
+    try {
+      await (await postChat(hello)).text();
+    } finally {
+      bindings.AI_TELEMETRY_CONTENT = previous;
+    }
+    const content = aiEvents()[0]?.ai.content;
+    expect(content.input.text).toBe("Hello");
+    expect(content.output.text).toBe(MOCK_REPLY);
+    expect(JSON.stringify(aiEvents()[0])).not.toContain(CHAT_SYSTEM_PROMPT);
+  });
+
+  it("records a failed run without exposing internals to the client", async () => {
+    chatBehavior.failWith = "upstream exploded: key=sk-internal";
+    const response = await postChat(hello);
+    const body = await response.text();
+    expect(body).not.toContain("sk-internal");
+    const run = aiEvents()[0];
+    expect(run?.ai.outcome).toBe("failed");
+    expect(run?.level).toBe("error");
   });
 });
 

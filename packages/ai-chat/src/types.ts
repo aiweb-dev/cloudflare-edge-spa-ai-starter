@@ -1,3 +1,5 @@
+import type { ReasoningLevel } from "@tanstack/ai";
+
 // One turn of a conversation as the model sees it. System prompts are never turns: the
 // server owns them and passes them separately.
 export interface ChatTurn {
@@ -24,4 +26,16 @@ export interface ChatRequest {
 export interface HistoryStore {
   list(): Promise<ChatTurn[]>;
   append(turns: ChatTurn[]): Promise<void>;
+}
+
+// What the app's `middleware` accessor learns about a run before it starts.
+export interface ChatRunInfo {
+  conversationId?: string;
+  // `forwardedProps.model` as the client sent it (already allowlisted by the schema).
+  requestedModel?: string;
+  reasoning?: ReasoningLevel;
+  // The user's new turn, for apps that opt in to recording content. Never the history.
+  newTurn: string;
+  // History turns available vs. turns that fit the context budget (the rest were trimmed).
+  turns: { total: number; sent: number };
 }

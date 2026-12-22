@@ -6,7 +6,7 @@ API-specific conventions. Repo-wide rules (including all "never" rules) live in 
 
 - `Conversation` DO (`src/durable-objects/conversation.ts`) — SQLite chat history, addressed by `conversationName(userId, conversationId)`
 - `CodeSandbox` DO (`code-sandbox.ts`) — owns a Durable Object-managed container (`schedulingPolicy: "durable-object"` in `cloudflare.config.ts`, public beta) started from the Cloudflare-managed `cloudflare/debian-trixie` image via `this.ctx.container` (Sandbox SDK 1.0 model; the `@cloudflare/sandbox` package is not needed since `Files` isn't used)
-- `AgentTaskWorkflow` (`src/workflows/agent-task.ts`) — generate → sandbox → save. Step results must be plain serializable objects (copy RPC results)
+- `AgentTaskWorkflow` (`src/workflows/agent-task.ts`) — generate → sandbox → save. Step results must be plain serializable objects (copy RPC results). Each step attempt emits its own wide event (`agent-task.generate | .execute | .append`, with `workflow.instanceId`, `step.name`, `step.outcome`) through `loggedStep()` (`src/lib/step-log.ts`); the generate event also carries the `ai.*` fields and never any prompt or code content
 - All classes are exported from `src/index.ts`. DO RPC calls return promises — always `await` them
 - **`storage.deleteAll()` in a SQLite DO drops its tables too** — delete rows with SQL instead (see `Conversation.clear()`)
 - **workers-types v5**: the API uses `@cloudflare/workers-types@5` (needed for the DO container API and `ctx.exports`)
@@ -14,6 +14,13 @@ API-specific conventions. Repo-wide rules (including all "never" rules) live in 
 ## Routes
 
 - Routes are chained (`new Hono<Env>().get(...).post(...)`) and validated with `validate(target, schema)` from `@cf-ai-spa/hono-kit` (wraps `@hono/zod-validator`; 400 body is `{ error: z.flattenError(...) }`). Read input with `c.req.valid(target)`. Rate limits (`rateLimit<Env>({ limiter, key })`), the `/api/*` security stack and the JSON error handlers also come from the package; this app only names the bindings. See `packages/hono-kit/AGENTS.md`
+
+## AI run telemetry
+
+- Each chat run emits one `ai.chat` wide event, separate from the request event: the reply streams after the handler returns, so `routes/ai.ts` builds the run's own `createRequestLogger({ operation: "ai.chat", waitUntil })` and sets `_parentRequestId` to the request event's id (join on it). `createChatRoutes({ middleware })` hands it a `createAiTelemetry()` middleware (`src/lib/ai-telemetry.ts`)
+- Fields live under `ai`: `model`, `provider`, `effort`, `usage.{input,output,total}` (absent, never zero, when the provider reports none), `finishReason`, `timing.{durationMs,firstTextMs,reasoningMs}`, `turns.{total,sent,trimmed}`, `outcome` (`completed | aborted | failed`), `abortReason`. A failure is logged with a structured `createError`
+- **Privacy default**: no prompt, history or reply text. `AI_TELEMETRY_CONTENT` (`Stage.aiTelemetryContent`, `off` in both stages) set to `on` adds `ai.content.{input,output}`: only the new user turn and the reply, truncated to 2,000 characters, redacted. The system prompt and history are never captured, and the Workflow never captures content
+- `evlog.ts` uses `initWorkersLogger` so these extra loggers emit through the same global config. Tests collect events with `initLogger({ silent: true, drain })` (see `ai.test.ts`); `mockTanstackAi` drives the middleware hooks (`chatBehavior.failWith` simulates a provider error)
 
 ## Authentication wiring
 

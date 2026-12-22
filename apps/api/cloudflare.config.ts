@@ -30,6 +30,18 @@ interface Stage {
   /** Create via `cf r2 buckets create --name <bucket>`. */
   bucket: string;
   traceSampling: number;
+  /**
+   * "on" adds the user's new turn and the reply (each truncated, redacted) to the `ai.chat`
+   * event. Off by default: logs then carry metadata only. A per-environment privacy decision.
+   */
+  aiTelemetryContent: "off" | "on";
+  // @feature:evals:begin
+  /**
+   * OTLP destination names (created in the dashboard: Observability → Destinations) that
+   * traces and logs are exported to, e.g. Braintrust. Unset = nothing is exported.
+   */
+  otlp?: { traces?: string[]; logs?: string[] };
+  // @feature:evals:end
   /** Rate limiter namespace ids: any account-unique integer strings, distinct per stage. */
   rateLimits: { auth: string; ai: string };
   // @feature:sandbox:begin
@@ -50,6 +62,7 @@ const production: Stage = {
   kvId: "YOUR_KV_NAMESPACE_ID",
   bucket: "cf-ai-spa-bucket",
   traceSampling: 0.1,
+  aiTelemetryContent: "off",
   rateLimits: { auth: "1001", ai: "1002" },
   // @feature:sandbox:begin
   sandbox: "cf-ai-spa-sandbox",
@@ -68,6 +81,7 @@ const staging: Stage = {
   bucket: "cf-ai-spa-bucket-staging",
   // Full trace sampling in staging
   traceSampling: 1,
+  aiTelemetryContent: "off",
   rateLimits: { auth: "2001", ai: "2002" },
   // @feature:sandbox:begin
   sandbox: "cf-ai-spa-staging-sandbox",
@@ -103,8 +117,19 @@ export default defineConfig(({ mode, isPreview }) => {
       entrypoint: "src/index.ts",
       observability: {
         enabled: true,
-        logs: { headSamplingRate: 1 },
-        traces: { enabled: true, headSamplingRate: stage.traceSampling },
+        logs: {
+          headSamplingRate: 1,
+          // @feature:evals:begin
+          ...(stage.otlp?.logs?.length ? { destinations: stage.otlp.logs } : {}),
+          // @feature:evals:end
+        },
+        traces: {
+          enabled: true,
+          headSamplingRate: stage.traceSampling,
+          // @feature:evals:begin
+          ...(stage.otlp?.traces?.length ? { destinations: stage.otlp.traces } : {}),
+          // @feature:evals:end
+        },
         issues: { enabled: true },
       },
       assets: {
@@ -115,6 +140,8 @@ export default defineConfig(({ mode, isPreview }) => {
         // Overridden locally by .dev.vars (ENVIRONMENT=development)
         ENVIRONMENT: bindings.text(stage.environment),
         AI_GATEWAY_ID: bindings.text(stage.aiGatewayId),
+        // "on" captures chat content in `ai.chat` events; see Stage.aiTelemetryContent
+        AI_TELEMETRY_CONTENT: bindings.text(stage.aiTelemetryContent),
         // Empty = open sign-up. Comma-separated domains to restrict, e.g. "example.com".
         AUTH_ALLOWED_EMAIL_DOMAINS: bindings.text(""),
         // @feature:email:begin

@@ -30,6 +30,7 @@
     "wrangler": "^4.174.0"
   },
   "exports": {
+    "./prompts": "./src/prompts.ts",
     "./app": {
       "types": "./src/index.ts"
     }

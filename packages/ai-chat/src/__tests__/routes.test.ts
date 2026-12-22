@@ -1,9 +1,9 @@
-import type { AnyTextAdapter, ReasoningLevel, StreamChunk } from "@tanstack/ai";
+import type { AnyTextAdapter, ChatMiddleware, ReasoningLevel, StreamChunk } from "@tanstack/ai";
 import { type Env, Hono } from "hono";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { z } from "zod";
 import { createChatRoutes } from "../routes.js";
-import type { ChatTurn, HistoryStore } from "../types.js";
+import type { ChatRunInfo, ChatTurn, HistoryStore } from "../types.js";
 
 // Never call a real model: chat() streams a fixed reply and records its input.
 const calls = vi.hoisted(
@@ -13,8 +13,12 @@ const calls = vi.hoisted(
       systemPrompts?: string[];
       messages: ChatTurn[];
       reasoning?: string;
+      middleware?: ChatMiddleware[];
+      abortController?: AbortController;
     }[],
 );
+// When set, the mocked run keeps going after its first chunk until it is aborted.
+const behavior = vi.hoisted(() => ({ hang: false }));
 vi.mock("@tanstack/ai", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@tanstack/ai")>()),
   chat: (options: (typeof calls)[number]) => {
@@ -26,6 +30,13 @@ vi.mock("@tanstack/ai", async (importOriginal) => ({
         delta: "Hi there",
         timestamp: 0,
       } as StreamChunk;
+      if (behavior.hang) {
+        const signal = options.abortController?.signal;
+        await new Promise<void>((resolve) => {
+          if (signal?.aborted) return resolve();
+          signal?.addEventListener("abort", () => resolve(), { once: true });
+        });
+      }
     })();
   },
 }));
@@ -68,6 +79,7 @@ function buildApp(
     maxContextChars?: number;
     withHistory?: boolean;
     withReasoning?: boolean;
+    middleware?: (run: ChatRunInfo) => ChatMiddleware[];
   } = {},
 ) {
   const adapterArgs: (string | undefined)[] = [];
@@ -84,6 +96,7 @@ function buildApp(
     ...(options.withReasoning
       ? { reasoning: (_c, req) => req.forwardedProps?.effort as ReasoningLevel | undefined }
       : {}),
+    ...(options.middleware ? { middleware: (_c, run) => options.middleware?.(run) ?? [] } : {}),
     ...(options.withHistory === false
       ? {}
       : {
@@ -114,6 +127,7 @@ const assistant = (content: string): ChatTurn => ({ role: "assistant", content }
 
 beforeEach(() => {
   calls.length = 0;
+  behavior.hang = false;
 });
 
 describe("POST /chat (not persisted)", () => {
@@ -219,5 +233,106 @@ describe("POST /chat (persisted)", () => {
       })
     ).text();
     expect(calls[0]?.messages).toEqual([assistant("bbbbbbbb"), user("cccc")]);
+  });
+});
+
+describe("middleware option", () => {
+  const MW: ChatMiddleware = { name: "test-middleware" };
+
+  it("passes no middleware to chat() when the option is omitted", async () => {
+    const { app } = buildApp();
+    await (await post(app, { messages: [user("Hello")] })).text();
+    expect("middleware" in (calls[0] ?? {})).toBe(false);
+  });
+
+  it("hands the accessor's middleware to chat()", async () => {
+    const { app } = buildApp({ middleware: () => [MW] });
+    await (await post(app, { messages: [user("Hello")] })).text();
+    expect(calls[0]?.middleware).toEqual([MW]);
+  });
+
+  it("describes an untrimmed, unpersisted run", async () => {
+    const runs: ChatRunInfo[] = [];
+    const { app } = buildApp({
+      withReasoning: true,
+      middleware: (run) => {
+        runs.push(run);
+        return [];
+      },
+    });
+    await (
+      await post(app, {
+        messages: [user("Hello")],
+        forwardedProps: { model: "some-model", effort: "low" },
+      })
+    ).text();
+    expect(runs).toEqual([
+      {
+        requestedModel: "some-model",
+        reasoning: "low",
+        newTurn: "Hello",
+        turns: { total: 1, sent: 1 },
+      },
+    ]);
+  });
+
+  it("reports how many turns were trimmed to the budget", async () => {
+    const runs: ChatRunInfo[] = [];
+    const { app } = buildApp({
+      maxContextChars: 12,
+      middleware: (run) => {
+        runs.push(run);
+        return [];
+      },
+    });
+    await (
+      await post(app, { messages: [user("aaaaaaaa"), assistant("bbbbbbbb"), user("cccc")] })
+    ).text();
+    expect(runs[0]?.turns).toEqual({ total: 3, sent: 2 });
+  });
+
+  it("describes a persisted run with the stored history and the conversation id", async () => {
+    const runs: ChatRunInfo[] = [];
+    const { store } = memoryStore([user("aaaaaaaa"), assistant("bbbbbbbb")]);
+    const { app } = buildApp({
+      history: store,
+      maxContextChars: 12,
+      middleware: (run) => {
+        runs.push(run);
+        return [];
+      },
+    });
+    await (
+      await post(app, { messages: [user("cccc")], forwardedProps: { conversationId: "c1" } })
+    ).text();
+    expect(runs).toEqual([{ conversationId: "c1", newTurn: "cccc", turns: { total: 3, sent: 2 } }]);
+  });
+
+  it("aborts the run once when the response body is cancelled", async () => {
+    behavior.hang = true;
+    const { app } = buildApp();
+    const res = await post(app, { messages: [user("Hello")] });
+    const controller = calls[0]?.abortController;
+    expect(controller).toBeDefined();
+    let aborts = 0;
+    controller?.signal.addEventListener("abort", () => aborts++);
+
+    const reader = res.body?.getReader();
+    await reader?.read();
+    expect(controller?.signal.aborted).toBe(false);
+    await reader?.cancel();
+    await reader?.cancel();
+
+    expect(controller?.signal.aborted).toBe(true);
+    expect(aborts).toBe(1);
+  });
+
+  it("keeps saving the reply for a persisted conversation", async () => {
+    const { store, turns } = memoryStore();
+    const { app } = buildApp({ history: store, middleware: () => [MW] });
+    await (
+      await post(app, { messages: [user("Hello")], forwardedProps: { conversationId: "c1" } })
+    ).text();
+    expect(turns).toEqual([user("Hello"), assistant("Hi there")]);
   });
 });
