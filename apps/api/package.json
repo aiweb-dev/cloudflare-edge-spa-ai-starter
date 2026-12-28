@@ -12,22 +12,22 @@
     "@cf-ai-spa/auth": "workspace:*",
     "@cf-ai-spa/hono-kit": "workspace:*",
     "@cf-ai-spa/shared": "workspace:*",
-    "@hono/zod-validator": "^0.9.1",
-    "@tanstack/ai": "^1.15.0",
+    "@hono/zod-validator": "^0.9.2",
+    "@tanstack/ai": "^1.16.0",
     "@tanstack/ai-cloudflare": "^1.4.0",
-    "better-auth": "1.7.30",
+    "better-auth": "1.7.32",
     "evlog": "^2.41.0",
-    "hono": "^5.0.3",
+    "hono": "^5.0.5",
     "zod": "^4.6.7"
   },
   "devDependencies": {
     "@cf-ai-spa/tsconfig": "workspace:*",
-    "@cloudflare/vitest-plugin": "~1.12.0",
-    "@cloudflare/workers-types": "^5.20261214.1",
-    "cf": "^1.1.0",
-    "typescript": "^7.0.2",
+    "@cloudflare/vitest-plugin": "~1.13.2",
+    "@cloudflare/workers-types": "^5.20261223.1",
+    "cf": "^1.4.0",
+    "typescript": "^7.1.2",
     "vitest": "^5.1.2",
-    "wrangler": "^4.174.0"
+    "wrangler": "^4.177.0"
   },
   "exports": {
     "./prompts": "./src/prompts.ts",

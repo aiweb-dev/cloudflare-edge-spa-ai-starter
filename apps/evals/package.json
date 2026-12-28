@@ -15,14 +15,14 @@
     "@cf-ai-spa/ai-chat": "workspace:*",
     "@cf-ai-spa/api": "workspace:*",
     "@cf-ai-spa/shared": "workspace:*",
-    "@tanstack/ai": "^1.15.0",
+    "@tanstack/ai": "^1.16.0",
     "@tanstack/ai-cloudflare": "^1.4.0"
   },
   "devDependencies": {
     "@cf-ai-spa/tsconfig": "workspace:*",
     "@types/node": "^26.6.12",
     "promptfoo": "0.128.0",
-    "typescript": "^7.0.2",
+    "typescript": "^7.1.2",
     "vitest": "^5.1.2",
     "yaml": "^2.9.1"
   }
