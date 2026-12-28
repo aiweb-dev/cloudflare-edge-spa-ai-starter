@@ -29,12 +29,12 @@
     "preview": "pnpm run build && pnpm --dir apps/api exec cf dev"
   },
   "devDependencies": {
-    "@biomejs/biome": "^2.6.11",
-    "@fission-ai/openspec": "^2.4.1",
+    "@biomejs/biome": "^2.6.12",
+    "@fission-ai/openspec": "^2.4.2",
     "@types/node": "^26.6.12",
     "concurrently": "^10.1.0",
     "lefthook": "^2.3.3",
-    "typescript": "^7.0.2",
+    "typescript": "^7.1.2",
     "vitest": "^5.1.2"
   }
 }
